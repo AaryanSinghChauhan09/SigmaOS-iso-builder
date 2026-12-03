@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Unit tests for builder/omarchy-image-write.c, the tool that packs the root
+# Unit tests for builder/sigmaos-image-write.c, the tool that packs the root
 # image into independent zstd frames at build time and writes it to the target
 # with parallel O_DIRECT writes at install time. It is compiled here with the
 # address and undefined-behaviour sanitizers, so a memory error fails the test
@@ -30,10 +30,10 @@ fail() {
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-tool="$work/omarchy-image-write"
+tool="$work/sigmaos-image-write"
 ${CC:-cc} -std=gnu11 -O1 -g -Wall -Wextra -Werror -pthread \
   -fsanitize=address,undefined -fno-sanitize-recover=all \
-  -o "$tool" "$ROOT/builder/omarchy-image-write.c" -lzstd ||
+  -o "$tool" "$ROOT/builder/sigmaos-image-write.c" -lzstd ||
   fail "compiles" "needs a C compiler and the libzstd headers (Arch: zstd, Debian: libzstd-dev)"
 pass "compiles with -Wall -Wextra -Werror and the sanitizers"
 
@@ -46,7 +46,7 @@ frame = 256 * 1024
 with open(sys.argv[1], "wb") as f:
     f.write(rng.randbytes(4 * frame))
     f.write(bytes(2 * frame))
-    f.write((b"omarchy " * frame)[:4 * frame])
+    f.write((b"sigmaos " * frame)[:4 * frame])
     f.write(rng.randbytes(8192))
 PY
 raw_size=$(stat -c %s "$raw")
@@ -120,10 +120,10 @@ pass "write reports what it did"
 
 # The installer's progress bar reads the frames taken while the tool writes.
 target "$work/target" 0
-OMARCHY_IMAGE_WRITE_PROGRESS="$work/progress" run write "$image" "$work/target" 2
+SIGMAOS_IMAGE_WRITE_PROGRESS="$work/progress" run write "$image" "$work/target" 2
 [[ $status == 0 && $(cat "$work/progress" 2>/dev/null) == "11 11" ]] ||
-  fail "write reports its progress to OMARCHY_IMAGE_WRITE_PROGRESS" "status $status, progress '$(cat "$work/progress" 2>/dev/null)'"
-pass "write reports its progress to OMARCHY_IMAGE_WRITE_PROGRESS"
+  fail "write reports its progress to SIGMAOS_IMAGE_WRITE_PROGRESS" "status $status, progress '$(cat "$work/progress" 2>/dev/null)'"
+pass "write reports its progress to SIGMAOS_IMAGE_WRITE_PROGRESS"
 
 # The split the installer log keeps: wall time by stage, and the workers'
 # thread-seconds by activity, which cannot add up to more than the threads had.

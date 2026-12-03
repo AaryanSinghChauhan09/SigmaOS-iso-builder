@@ -26,7 +26,7 @@ jobs:
           submodules: true
 
       # The tests run where the code they cover runs: on Arch, the same as
-      # the live ISO and an Omarchy workstation. The container boots systemd
+      # the live ISO and an SigmaOS workstation. The container boots systemd
       # because the keyboard tests ask the real localectl for its keymaps, and
       # the tests run as an ordinary user because some of them check what
       # happens when a file cannot be written.
@@ -53,15 +53,15 @@ jobs:
             echo "systemd: $state"
             # From our own Arch mirror first, and a second and third try: a
             # mirror that drops one file must not fail the tests.
-            sed -i "1i Server = https://mirror.omarchy.org/\$repo/os/\$arch" /etc/pacman.d/mirrorlist
+            sed -i "1i Server = https://mirror.sigmaos.org/\$repo/os/\$arch" /etc/pacman.d/mirrorlist
             for attempt in 1 2 3; do
               pacman -Syu --noconfirm --needed python parted gcc diffutils jq zip unzip openssh patch git terminus-font imagemagick tesseract tesseract-data-eng >/dev/null && break
               [ "$attempt" -lt 3 ] || { echo "::error::the test container could not install its tools"; exit 1; }
               sleep 15
             done
             useradd -m tester
-            cp -r /src /home/tester/omarchy-iso
-            chown -R tester /home/tester/omarchy-iso
-            cd /home/tester/omarchy-iso
+            cp -r /src /home/tester/sigmaos-iso
+            chown -R tester /home/tester/sigmaos-iso
+            cd /home/tester/sigmaos-iso
             setpriv --reuid=tester --regid=tester --init-groups ./test/all
           '

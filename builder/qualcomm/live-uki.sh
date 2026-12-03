@@ -10,9 +10,9 @@ set -euo pipefail
 
 kernel=/boot/vmlinuz-$1
 initrd=/boot/initramfs-$1.img
-uki=/boot/omarchy-live.efi
+uki=/boot/sigmaos-live.efi
 hwids=/usr/lib/systemd/boot/hwids/aa64
-stub=/usr/lib/systemd-stub-omarchy/linuxaa64.efi.stub
+stub=/usr/lib/systemd-stub-sigmaos/linuxaa64.efi.stub
 
 # The kernel package keeps its Snapdragon device trees under its own name.
 dtb_dir=/boot/dtbs/$1/qcom
@@ -50,7 +50,7 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 printf '%s\n' "${dtbs[@]}" >"$work/dtbs.list"
-OMARCHY_QCOM_DTBS_FILE="$work/dtbs.list" mkinitcpio \
+SIGMAOS_QCOM_DTBS_FILE="$work/dtbs.list" mkinitcpio \
   -k "$kernel" -c /etc/mkinitcpio.conf.d/archiso.conf \
   -A qcom_early_startup -g "$work/initramfs.img"
 initrd="$work/initramfs.img"
@@ -59,7 +59,7 @@ initrd="$work/initramfs.img"
 # the room the stub leaves before its first section and stops with "Not enough
 # header space" once it is full. SigmaOS ARM's systemd 262 aa64 stub has
 # room for about 119 trees beside .linux, .initrd, .hwids, .osrel, .uname and
-# .sbat, so the UKI is built on systemd-stub-omarchy's, the same release with
+# .sbat, so the UKI is built on systemd-stub-sigmaos's, the same release with
 # room for 1024. At about 190 KB a tree, the size limit below is the one that
 # binds.
 args=()
@@ -89,7 +89,7 @@ if (( n_dtb != ${#dtbs[@]} )); then
   echo "live-uki: $uki has $n_dtb .dtbauto sections, expected ${#dtbs[@]}" >&2
   exit 1
 fi
-# GRUB reads the whole UKI into memory to chainload it. omarchy-iso#128 showed
+# GRUB reads the whole UKI into memory to chainload it. sigmaos-iso#128 showed
 # GRUB failing to place a 241 MiB initramfs in a Lenovo Yoga's EFI memory map;
 # the UKI booting on the laptops today is about 227 MiB. Keep it near that, so
 # growth (embedded firmware, a bigger initramfs) fails the build rather than

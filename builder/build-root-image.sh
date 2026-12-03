@@ -8,7 +8,7 @@
 # invariant set once here, at build time, into a btrfs filesystem compressed at
 # a high zstd level (see IMAGE_COMPRESS below), shrink it, and pack the
 # filesystem image as independent 256 KiB zstd frames with a seek table
-# (omarchy-image-write pack). At install time omarchy-image-write decodes the
+# (sigmaos-image-write pack). At install time sigmaos-image-write decodes the
 # frames on every core and writes them straight onto the target partition;
 # the installer then gives the filesystem a fresh fsid and grows it to fill
 # the partition. The per-machine delta is a small pacstrap after.
@@ -21,12 +21,12 @@
 #   package...      Packages to pacstrap into the image.
 #
 # Environment:
-#   OMARCHY_IMAGE_LOCALDB_COPY  Directory to copy the image's pacman local db
+#   SIGMAOS_IMAGE_LOCALDB_COPY  Directory to copy the image's pacman local db
 #                               into, so the caller can resolve the per-machine
 #                               delta against what the image already holds.
-#   OMARCHY_IMAGE_SIZE          Sparse backing file size (default 24G). Only the
+#   SIGMAOS_IMAGE_SIZE          Sparse backing file size (default 24G). Only the
 #                               written extents cost anything.
-#   OMARCHY_IMAGE_SYNC_DBS      The build's online sync directory, whose indexes
+#   SIGMAOS_IMAGE_SYNC_DBS      The build's online sync directory, whose indexes
 #                               the image ships (ship-sync-databases.sh).
 #
 # Needs a privileged environment: loop devices and a btrfs mount.
@@ -41,7 +41,7 @@ prebuilt_uki_size_ok() {
   local bytes limit=$((128 * 1024 * 1024))
   bytes=$(stat -c %s "$1")
   if ((bytes > limit)); then
-    echo "ERROR: the pre-built UKI is $bytes bytes, over the $limit limit (omacom/omarchy#5980)" >&2
+    echo "ERROR: the pre-built UKI is $bytes bytes, over the $limit limit (AaryanSinghChauhan09/sigmaos#5980)" >&2
     return 1
   fi
 }
@@ -49,7 +49,7 @@ prebuilt_uki_size_ok() {
 # The N1x UKI boots a laptop whose kernel alone is 61 MiB (arm64 kernels are
 # not compressed) and whose NVIDIA firmware is most of 100 MiB more. The N1x
 # boots such a UKI on every installed system, so it gets its own ceiling; the
-# 128 MiB one is for the x86 laptops of omacom/omarchy#5980.
+# 128 MiB one is for the x86 laptops of AaryanSinghChauhan09/sigmaos#5980.
 n1x_prebuilt_uki_size_ok() {
   local bytes limit=$((256 * 1024 * 1024))
   bytes=$(stat -c %s "$1")
@@ -71,7 +71,7 @@ n1x_module_lines() {
 # depmod and ldconfig reading the freshly written disk cold; extracting the
 # same files takes a second or two. The image itself stays generic.
 n1x_layer_path() {
-  printf '%s/omarchy-layer.aarch64-n1x.tar.zst\n' "${output%/*}"
+  printf '%s/sigmaos-layer.aarch64-n1x.tar.zst\n' "${output%/*}"
 }
 
 # Pack the overlay's upper directory $1, the files pacstrap and its hooks wrote
@@ -110,7 +110,7 @@ build_n1x_uki_in() {
 
   # Every package the N1x list adds to the image, as the installer would
   # install them (_platform_delta_packages), from the same mirror.
-  mapfile -t n1x_packages < <(grep -hv '^\s*#\|^\s*$' "$merged/usr/share/omarchy/install/omarchy-aarch64-n1x.packages")
+  mapfile -t n1x_packages < <(grep -hv '^\s*#\|^\s*$' "$merged/usr/share/sigmaos/install/sigmaos-aarch64-n1x.packages")
   ((${#n1x_packages[@]})) || return 1
   pacstrap -C "$pacman_conf" -c -G -M "$merged" --needed "${n1x_packages[@]}" || return 1
 
@@ -132,13 +132,13 @@ build_n1x_uki_in() {
   # hook, which a systemd initramfs never runs. A udev rule does the same in
   # both: write the backlight once nvidia_drm registers it.
   install -d "$merged/etc/udev/rules.d" "$merged/etc/initcpio/install" || return 1
-  cat >"$merged/etc/udev/rules.d/90-omarchy-n1x-boot-brightness.rules" <<'RULE' || return 1
+  cat >"$merged/etc/udev/rules.d/90-sigmaos-n1x-boot-brightness.rules" <<'RULE' || return 1
 ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="nvidia_0", ATTR{brightness}="60"
 RULE
-  cat >"$merged/etc/initcpio/install/sd-omarchy-n1x-boot-brightness" <<'INSTALL' || return 1
+  cat >"$merged/etc/initcpio/install/sd-sigmaos-n1x-boot-brightness" <<'INSTALL' || return 1
 #!/usr/bin/env bash
 build() {
-    add_file /etc/udev/rules.d/90-omarchy-n1x-boot-brightness.rules /usr/lib/udev/rules.d/90-omarchy-n1x-boot-brightness.rules
+    add_file /etc/udev/rules.d/90-sigmaos-n1x-boot-brightness.rules /usr/lib/udev/rules.d/90-sigmaos-n1x-boot-brightness.rules
 }
 help() {
     cat <<HELPEOF
@@ -154,27 +154,27 @@ INSTALL
   done
   sed -E \
     -e "s/^MODULES=.*/MODULES=(${modules[*]})/" \
-    -e 's/ plymouth / plymouth sd-omarchy-n1x-boot-brightness /' \
+    -e 's/ plymouth / plymouth sd-sigmaos-n1x-boot-brightness /' \
     "$root/etc/mkinitcpio-prebuilt-uki.conf" >"$merged/etc/mkinitcpio-prebuilt-uki-n1x.conf" || return 1
-  grep -q " plymouth sd-omarchy-n1x-boot-brightness " "$merged/etc/mkinitcpio-prebuilt-uki-n1x.conf" || return 1
+  grep -q " plymouth sd-sigmaos-n1x-boot-brightness " "$merged/etc/mkinitcpio-prebuilt-uki-n1x.conf" || return 1
 
   echo "Pre-building the N1x UKI (modules: ${modules[*]})"
   arch-chroot "$merged" mkinitcpio \
     -k "/usr/lib/modules/${image_kver}/vmlinuz" \
     -c /etc/mkinitcpio-prebuilt-uki-n1x.conf \
     --cmdline /etc/kernel/cmdline.prebuilt-uki \
-    -U /var/lib/omarchy-iso/prebuilt-uki-n1x.efi \
+    -U /var/lib/sigmaos-iso/prebuilt-uki-n1x.efi \
     -S autodetect 2>&1 | tail -25
-  [[ -f "$merged/var/lib/omarchy-iso/prebuilt-uki-n1x.efi" ]] || return 1
-  n1x_prebuilt_uki_size_ok "$merged/var/lib/omarchy-iso/prebuilt-uki-n1x.efi" || return 1
-  install -m 0644 "$merged/var/lib/omarchy-iso/prebuilt-uki-n1x.efi" "$root/var/lib/omarchy-iso/prebuilt-uki-n1x.efi" || return 1
-  echo "Pre-built N1x UKI: $(du -h "$root/var/lib/omarchy-iso/prebuilt-uki-n1x.efi" | cut -f1)"
+  [[ -f "$merged/var/lib/sigmaos-iso/prebuilt-uki-n1x.efi" ]] || return 1
+  n1x_prebuilt_uki_size_ok "$merged/var/lib/sigmaos-iso/prebuilt-uki-n1x.efi" || return 1
+  install -m 0644 "$merged/var/lib/sigmaos-iso/prebuilt-uki-n1x.efi" "$root/var/lib/sigmaos-iso/prebuilt-uki-n1x.efi" || return 1
+  echo "Pre-built N1x UKI: $(du -h "$root/var/lib/sigmaos-iso/prebuilt-uki-n1x.efi" | cut -f1)"
   # The lines an N1x install will have: the image's own and n1x.sh's.
-  { cat "$root/var/lib/omarchy-iso/prebuilt-uki.modules"; printf '%s\n' "${n1x_lines[@]}"; } |
-    sort -u >"$root/var/lib/omarchy-iso/prebuilt-uki-n1x.modules"
+  { cat "$root/var/lib/sigmaos-iso/prebuilt-uki.modules"; printf '%s\n' "${n1x_lines[@]}"; } |
+    sort -u >"$root/var/lib/sigmaos-iso/prebuilt-uki-n1x.modules"
 }
 
-# Build /var/lib/omarchy-iso/prebuilt-uki-n1x.efi from a throwaway overlay of
+# Build /var/lib/sigmaos-iso/prebuilt-uki-n1x.efi from a throwaway overlay of
 # $root. Runs while the generic UKI's config and cmdline are still in $root.
 build_n1x_prebuilt_uki() {
   local overlay status=0
@@ -189,12 +189,12 @@ build_n1x_prebuilt_uki() {
   mkdir -p "$overlay/rw" "$overlay/merged"
   # tmpfs for the upper layer: the image's btrfs has no room to spare, and the
   # builder's own root is an overlay, which cannot be an upper layer.
-  if ! mount -t tmpfs -o size=6G omarchy-n1x-uki "$overlay/rw"; then
+  if ! mount -t tmpfs -o size=6G sigmaos-n1x-uki "$overlay/rw"; then
     rm -rf "$overlay"
     return 1
   fi
   mkdir -p "$overlay/rw/upper" "$overlay/rw/work"
-  if mount -t overlay omarchy-n1x-uki \
+  if mount -t overlay sigmaos-n1x-uki \
        -o "lowerdir=$root,upperdir=$overlay/rw/upper,workdir=$overlay/rw/work" "$overlay/merged"; then
     build_n1x_uki_in "$overlay/merged" "$overlay/rw/upper" || status=1
     umount -R "$overlay/merged" || status=1
@@ -228,7 +228,7 @@ fi
 IMAGE_COMPRESS="compress-force=zstd:15"
 # Name of the image's one subvolume. The installer renames it to @ after the
 # write (phases_impl.ROOT_IMAGE_SUBVOLUME).
-IMAGE_SUBVOLUME="omarchy-root"
+IMAGE_SUBVOLUME="sigmaos-root"
 
 # Boot-image pacman hooks that must not run while the image is built: there is
 # no kernel in the image and no ESP to deploy to. pacstrap reads hooks from the
@@ -236,7 +236,7 @@ IMAGE_SUBVOLUME="omarchy-root"
 # the target root is not prepended), so mask them here, the same way the
 # orchestrator masks the live ISO's around its pacstrap. Keep in step with
 # DEFERRED_BOOT_HOOKS in
-# configs/airootfs/usr/share/omarchy-iso/orchestrator/phases_impl.py.
+# configs/airootfs/usr/share/sigmaos-iso/orchestrator/phases_impl.py.
 deferred_boot_hooks=(
   60-mkinitcpio-remove.hook
   60-limine-mkinitcpio-remove-pre.hook
@@ -245,7 +245,7 @@ deferred_boot_hooks=(
   90-mkinitcpio-install.hook
 )
 
-work=$(mktemp -d /tmp/omarchy-root-image.XXXXXX)
+work=$(mktemp -d /tmp/sigmaos-root-image.XXXXXX)
 backing="$work/image.btrfs"
 mnt="$work/mnt"
 loop=""
@@ -265,8 +265,8 @@ cleanup() {
   set +e
   for hook in "${masked_hooks[@]}"; do
     rm -f "/etc/pacman.d/hooks/$hook"
-    if [[ -e "/etc/pacman.d/hooks/$hook.omarchy-backup" ]]; then
-      mv -f "/etc/pacman.d/hooks/$hook.omarchy-backup" "/etc/pacman.d/hooks/$hook"
+    if [[ -e "/etc/pacman.d/hooks/$hook.sigmaos-backup" ]]; then
+      mv -f "/etc/pacman.d/hooks/$hook.sigmaos-backup" "/etc/pacman.d/hooks/$hook"
     fi
   done
   if mountpoint -q "$mnt" 2>/dev/null; then
@@ -297,14 +297,14 @@ for hook in "${deferred_boot_hooks[@]}"; do
     continue
   fi
   if [[ -e $path || -L $path ]]; then
-    mv -f "$path" "$path.omarchy-backup"
+    mv -f "$path" "$path.sigmaos-backup"
   fi
   ln -s /dev/null "$path"
   masked_hooks+=("$hook")
 done
 
 echo "Building root image with ${#packages[@]} packages"
-truncate -s "${OMARCHY_IMAGE_SIZE:-24G}" "$backing"
+truncate -s "${SIGMAOS_IMAGE_SIZE:-24G}" "$backing"
 # Docker fills the container's /dev once, at start. A loop device the kernel
 # creates afterwards (loop-control hands one out on demand, loading the module
 # on a host that had none) exists on the host but has no node in here, so make
@@ -315,7 +315,7 @@ loop=$(losetup --find | awk '{ print $1 }')
 [[ $loop == /dev/loop[0-9]* ]] || { echo "ERROR: no free loop device: $loop" >&2; exit 1; }
 [[ -b $loop ]] || mknod "$loop" b 7 "${loop#/dev/loop}"
 losetup "$loop" "$backing"
-mkfs.btrfs -q -L omarchy-root-image "$loop"
+mkfs.btrfs -q -L sigmaos-root-image "$loop"
 mkdir -p "$mnt"
 mount -o "$IMAGE_COMPRESS" "$loop" "$mnt"
 btrfs subvolume create "$mnt/$IMAGE_SUBVOLUME" >/dev/null
@@ -352,10 +352,10 @@ find "$root/var/log" -mindepth 1 ! -name pacman.log -delete
 # Nothing downloaded, nothing to keep; and no build-host resolv.conf.
 rm -rf "$root/var/cache/pacman/pkg"/* "$root/etc/resolv.conf"
 
-if [[ -n ${OMARCHY_IMAGE_LOCALDB_COPY:-} ]]; then
-  rm -rf "$OMARCHY_IMAGE_LOCALDB_COPY"
-  mkdir -p "$OMARCHY_IMAGE_LOCALDB_COPY"
-  cp -a "$root/var/lib/pacman/local" "$OMARCHY_IMAGE_LOCALDB_COPY/"
+if [[ -n ${SIGMAOS_IMAGE_LOCALDB_COPY:-} ]]; then
+  rm -rf "$SIGMAOS_IMAGE_LOCALDB_COPY"
+  mkdir -p "$SIGMAOS_IMAGE_LOCALDB_COPY"
+  cp -a "$root/var/lib/pacman/local" "$SIGMAOS_IMAGE_LOCALDB_COPY/"
 fi
 
 installed=$(find "$root/var/lib/pacman/local" -mindepth 1 -maxdepth 1 -type d | wc -l)
@@ -375,7 +375,7 @@ fi
 # (131 forks in a traced install, about 0.5 s). bash formats the same
 # timestamp itself. Same output, no fork; patched here until the runtime
 # package carries the change.
-logging_sh="$root/usr/share/omarchy/install/helpers/logging.sh"
+logging_sh="$root/usr/share/sigmaos/install/helpers/logging.sh"
 if [[ -f $logging_sh ]] && grep -q "date '+%Y-%m-%d %H:%M:%S'" "$logging_sh"; then
   sed -i \
     -e 's/\$(date '"'"'+%Y-%m-%d %H:%M:%S'"'"')/$(printf "%(%Y-%m-%d %H:%M:%S)T" -1)/g' \
@@ -386,13 +386,13 @@ fi
 
 # Package names no repository offers any more: follow the known renames in the
 # image's install scripts, refuse to ship one that still asks for a dropped name.
-bash "$(dirname -- "${BASH_SOURCE[0]}")/follow-renamed-packages.sh" "$root/usr/share/omarchy/install" \
-  "${OMARCHY_RENAMED_PACKAGES:-}" "${OMARCHY_UNRESOLVED_PACKAGES:-}"
+bash "$(dirname -- "${BASH_SOURCE[0]}")/follow-renamed-packages.sh" "$root/usr/share/sigmaos/install" \
+  "${SIGMAOS_RENAMED_PACKAGES:-}" "${SIGMAOS_UNRESOLVED_PACKAGES:-}"
 
 # The online repositories' indexes, so the installed system can install
 # software before its first update (see ship-sync-databases.sh).
-if [[ -n ${OMARCHY_IMAGE_SYNC_DBS:-} ]]; then
-  bash "$(dirname -- "${BASH_SOURCE[0]}")/ship-sync-databases.sh" "$root" "$OMARCHY_IMAGE_SYNC_DBS"
+if [[ -n ${SIGMAOS_IMAGE_SYNC_DBS:-} ]]; then
+  bash "$(dirname -- "${BASH_SOURCE[0]}")/ship-sync-databases.sh" "$root" "$SIGMAOS_IMAGE_SYNC_DBS"
 fi
 
 sync
@@ -405,9 +405,9 @@ sync
 # type GUID.
 #
 # /boot/EFI/Linux inside the image is shadowed by the ESP mount at install
-# time, so the UKI is kept in /var/lib/omarchy-iso, where nothing mounts over
+# time, so the UKI is kept in /var/lib/sigmaos-iso, where nothing mounts over
 # it.
-mkdir -p "$root/etc/kernel" "$root/etc/mkinitcpio.d" "$root/var/lib/omarchy-iso"
+mkdir -p "$root/etc/kernel" "$root/etc/mkinitcpio.d" "$root/var/lib/sigmaos-iso"
 # systemd.tty.term.console=dumb: see CONSOLE_NO_ANSI_QUERY in the orchestrator
 # (systemd's console size query hangs 1 boot in 10 with Plymouth on the VT).
 # This embedded cmdline is what boots under Secure Boot, where Limine's entry
@@ -423,16 +423,16 @@ image_kver=$(ls -1 "$root/usr/lib/modules/" | grep -E '^[0-9]+\.' | head -1)
 if [[ -z $image_kver ]]; then
   echo "WARNING: no kernel version found under /usr/lib/modules/; skipping the UKI pre-build"
 else
-  # The kernel package this image carries: linux-omarchy since upstream made it
+  # The kernel package this image carries: linux-sigmaos since upstream made it
   # the default, stock linux before. The installer names the UKI
   # and its Limine entry after it.
   image_kernel=$(<"$root/usr/lib/modules/${image_kver}/pkgbase")
-  echo "$image_kernel" >"$root/var/lib/omarchy-iso/prebuilt-uki.kernel"
+  echo "$image_kernel" >"$root/var/lib/sigmaos-iso/prebuilt-uki.kernel"
   # The early-loading modules configured when this UKI is built. A machine whose
   # hardware scripts add to them (nvidia.sh, fix-t2.sh) builds its own UKI.
   { grep -hE '^\s*MODULES\s*\+?=' "$root"/etc/mkinitcpio.conf.d/*.conf 2>/dev/null || true; } |
-    sed -E 's/\s+/ /g; s/^ //; s/ $//' | sort -u >"$root/var/lib/omarchy-iso/prebuilt-uki.modules"
-  # The console keymap this UKI is built with. omarchy_hooks.conf runs the
+    sed -E 's/\s+/ /g; s/^ //; s/ $//' | sort -u >"$root/var/lib/sigmaos-iso/prebuilt-uki.modules"
+  # The console keymap this UKI is built with. sigmaos_hooks.conf runs the
   # `keymap` hook, which compiles the keymap named by /etc/vconsole.conf into
   # the initramfs at build time, and bundles vconsole.conf itself for Plymouth.
   # Both are fixed here, at image build, to whatever this image has: in
@@ -445,19 +445,19 @@ else
   #
   # The LUKS passphrase prompt runs from this initramfs, so a stale `us` makes
   # a passphrase enrolled under another layout untypeable and locks the owner
-  # out of a fresh install (upstream omarchy#8196).
+  # out of a fresh install (upstream sigmaos#8196).
   ( [ -f "$root/etc/vconsole.conf" ] && . "$root/etc/vconsole.conf"; printf '%s\n' "${KEYMAP:-}" ) \
-    >"$root/var/lib/omarchy-iso/prebuilt-uki.keymap"
+    >"$root/var/lib/sigmaos-iso/prebuilt-uki.keymap"
   cat >"$root/etc/mkinitcpio.d/${image_kernel}.preset" <<PRESET
 ALL_config="/etc/mkinitcpio.conf"
 ALL_kver="/usr/lib/modules/${image_kver}/vmlinuz"
 PRESETS=('default')
-default_uki="/var/lib/omarchy-iso/prebuilt-uki.efi"
+default_uki="/var/lib/sigmaos-iso/prebuilt-uki.efi"
 default_options="-S autodetect"
 PRESET
 
   # The pre-built UKI's own config. Naming a config with -c makes mkinitcpio
-  # skip /etc/mkinitcpio.conf.d, which is where omarchy_hooks.conf sets the
+  # skip /etc/mkinitcpio.conf.d, which is where sigmaos_hooks.conf sets the
   # busybox hook list (udev ... encrypt): that list needs cryptdevice= and
   # root= on the cmdline, which a build-time UKI cannot know. The systemd
   # hook set needs neither: systemd-gpt-auto-generator finds the root
@@ -474,8 +474,8 @@ PRESET
   # initrd-root-fs.target, mount an overlay on top of /sysroot when it is a
   # read-only btrfs snapshot subvolume. Installed as an ordinary mkinitcpio
   # hook so a systemd-hook rebuild would keep it too.
-  install -d "$root/usr/lib/initcpio/install" "$root/usr/lib/omarchy"
-  cat >"$root/usr/lib/omarchy/snapshot-overlay" <<'SCRIPT'
+  install -d "$root/usr/lib/initcpio/install" "$root/usr/lib/sigmaos"
+  cat >"$root/usr/lib/sigmaos/snapshot-overlay" <<'SCRIPT'
 #!/bin/bash
 # Mount an overlay over /sysroot when it is a read-only btrfs snapshot, so a
 # snapshot chosen from the boot menu is writable for the session (changes go
@@ -485,12 +485,12 @@ root=/sysroot
 case $(findmnt -no SOURCE "$root" 2>/dev/null) in */snapshot*) ;; *) exit 0 ;; esac
 [[ $(btrfs property get -t subvol "$root" ro 2>/dev/null) == "ro=true" ]] || exit 0
 echo "[snapshot-overlay] $root is a read-only btrfs snapshot; mounting an overlay"
-ram=/run/omarchy-snapshot-overlay
+ram=/run/sigmaos-snapshot-overlay
 mkdir -p "$ram" && mount -t tmpfs cowspace "$ram" && mkdir -p "$ram/upper" "$ram/work" || exit 0
 mount -t overlay overlay -o "lowerdir=$root,upperdir=$ram/upper,workdir=$ram/work" "$root"   && echo "[snapshot-overlay] overlay mounted on $root"
 exit 0
 SCRIPT
-  chmod 0755 "$root/usr/lib/omarchy/snapshot-overlay"
+  chmod 0755 "$root/usr/lib/sigmaos/snapshot-overlay"
   cat >"$root/usr/lib/initcpio/install/sd-btrfs-overlayfs" <<'INSTALL'
 #!/usr/bin/env bash
 build() {
@@ -502,9 +502,9 @@ build() {
     add_binary mkdir
     add_binary bash
     # add_systemd_unit also pulls in the unit's ExecStart binary.
-    add_systemd_unit omarchy-snapshot-overlay.service
-    add_symlink /usr/lib/systemd/system/initrd-root-fs.target.wants/omarchy-snapshot-overlay.service \
-        ../omarchy-snapshot-overlay.service
+    add_systemd_unit sigmaos-snapshot-overlay.service
+    add_symlink /usr/lib/systemd/system/initrd-root-fs.target.wants/sigmaos-snapshot-overlay.service \
+        ../sigmaos-snapshot-overlay.service
 }
 help() {
     cat <<HELPEOF
@@ -515,7 +515,7 @@ HELPEOF
 INSTALL
   chmod 0755 "$root/usr/lib/initcpio/install/sd-btrfs-overlayfs"
   install -d "$root/usr/lib/systemd/system"
-  cat >"$root/usr/lib/systemd/system/omarchy-snapshot-overlay.service" <<'UNIT'
+  cat >"$root/usr/lib/systemd/system/sigmaos-snapshot-overlay.service" <<'UNIT'
 [Unit]
 Description=Overlay for a read-only btrfs snapshot root (initrd)
 DefaultDependencies=no
@@ -527,14 +527,14 @@ Requires=sysroot.mount
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/lib/omarchy/snapshot-overlay
+ExecStart=/usr/lib/sigmaos/snapshot-overlay
 UNIT
 
   # No kms hook. With autodetect skipped it would add every DRM driver and its
   # firmware (nouveau's GSP firmware alone is ~110 MB): the UKI measured 247 MiB
   # with it. Limine boots a UKI as an EFI chainload into one contiguous block
   # below 4 GiB, and UKIs that size panic it on some laptops
-  # (omacom/omarchy#5980), as a 241 MiB initramfs does GRUB (#128). Without
+  # (AaryanSinghChauhan09/sigmaos#5980), as a 241 MiB initramfs does GRUB (#128). Without
   # kms, Plymouth's LUKS prompt draws on the firmware framebuffer (simpledrm);
   # the installed system's own rebuilds autodetect and keep kms.
   # Room for the installer to write the install's keyboard layout into the
@@ -546,15 +546,15 @@ UNIT
   # file in the early cpio, the uncompressed archive at the start of the
   # initramfs, where the installer finds its bytes and overwrites them. Until
   # then it is a comment, and the initramfs comes up in us as before.
-  cat >"$root/usr/lib/initcpio/install/omarchy-vconsole-room" <<'INSTALL'
+  cat >"$root/usr/lib/initcpio/install/sigmaos-vconsole-room" <<'INSTALL'
 #!/usr/bin/env bash
 build() {
     add_full_dir /usr/share/kbd/keymaps
     add_file_early /etc/vconsole.conf.prebuilt-uki /etc/vconsole.conf 644
 }
 INSTALL
-  chmod 0755 "$root/usr/lib/initcpio/install/omarchy-vconsole-room"
-  vconsole_room="# omarchy.vconsole_room "
+  chmod 0755 "$root/usr/lib/initcpio/install/sigmaos-vconsole-room"
+  vconsole_room="# sigmaos.vconsole_room "
   printf '%s%s\n' "$vconsole_room" "$(printf '%*s' $((512 - ${#vconsole_room} - 1)) '' | tr ' ' '#')" \
     >"$root/etc/vconsole.conf.prebuilt-uki"
 
@@ -562,7 +562,7 @@ INSTALL
 MODULES=(thunderbolt)
 BINARIES=()
 FILES=()
-HOOKS=(base systemd plymouth autodetect microcode modconf keyboard sd-vconsole omarchy-vconsole-room block sd-encrypt filesystems fsck sd-btrfs-overlayfs)
+HOOKS=(base systemd plymouth autodetect microcode modconf keyboard sd-vconsole sigmaos-vconsole-room block sd-encrypt filesystems fsck sd-btrfs-overlayfs)
 COMPRESSION="zstd"
 CONF
 
@@ -582,7 +582,7 @@ CONF
   # 1800 bytes, under the kernel's 2048. A dotted name is a module parameter
   # to the kernel, so until it is overwritten it is ignored without a warning.
   prebuilt_cmdline=$(tr -s '\n ' ' ' <"$root/etc/kernel/cmdline")
-  prebuilt_cmdline="${prebuilt_cmdline% } omarchy.cmdline_room="
+  prebuilt_cmdline="${prebuilt_cmdline% } sigmaos.cmdline_room="
   printf '%s%s\n' "$prebuilt_cmdline" "$(printf '%*s' $((1800 - ${#prebuilt_cmdline})) '' | tr ' ' 0)" \
     >"$root/etc/kernel/cmdline.prebuilt-uki"
 
@@ -593,18 +593,18 @@ CONF
        -k "/usr/lib/modules/${image_kver}/vmlinuz" \
        -c /etc/mkinitcpio-prebuilt-uki.conf \
        --cmdline /etc/kernel/cmdline.prebuilt-uki \
-       -U /var/lib/omarchy-iso/prebuilt-uki.efi \
+       -U /var/lib/sigmaos-iso/prebuilt-uki.efi \
        -S autodetect 2>&1 | tail -25 ; then
-    if [[ -f "$root/var/lib/omarchy-iso/prebuilt-uki.efi" ]]; then
-      echo "Pre-built UKI: $(du -h "$root/var/lib/omarchy-iso/prebuilt-uki.efi" | cut -f1)"
-      prebuilt_uki_size_ok "$root/var/lib/omarchy-iso/prebuilt-uki.efi" || exit 1
+    if [[ -f "$root/var/lib/sigmaos-iso/prebuilt-uki.efi" ]]; then
+      echo "Pre-built UKI: $(du -h "$root/var/lib/sigmaos-iso/prebuilt-uki.efi" | cut -f1)"
+      prebuilt_uki_size_ok "$root/var/lib/sigmaos-iso/prebuilt-uki.efi" || exit 1
     else
       echo "WARNING: mkinitcpio ran but left no UKI; the installer will build one"
     fi
   else
     echo "WARNING: mkinitcpio failed; the installer will build the UKI"
     # Clean up any partial output that would upset btrfs shrink downstream.
-    rm -f "$root/var/lib/omarchy-iso/prebuilt-uki.efi"
+    rm -f "$root/var/lib/sigmaos-iso/prebuilt-uki.efi"
   fi
   # N1x: a second pre-built UKI. Its hardware setup always adds the same
   # early-loading modules, the NVIDIA stack for early KMS and the I2C keyboard
@@ -616,20 +616,20 @@ CONF
   # the image itself. What they add is packed from that overlay as the N1x
   # layer, which the installer extracts on an N1x, so the driver in the UKI is
   # the one on disk.
-  n1x_script="$root/usr/share/omarchy/install/hardware/n1x.sh"
+  n1x_script="$root/usr/share/sigmaos/install/hardware/n1x.sh"
   # The output directory persists between builds: no layer from an older one.
   rm -f "$(n1x_layer_path)"
-  if [[ $(uname -m) == aarch64 && -f $n1x_script && -f "$root/var/lib/omarchy-iso/prebuilt-uki.efi" ]]; then
+  if [[ $(uname -m) == aarch64 && -f $n1x_script && -f "$root/var/lib/sigmaos-iso/prebuilt-uki.efi" ]]; then
     build_n1x_prebuilt_uki "$n1x_script" || {
       echo "WARNING: no N1x pre-built UKI or layer; N1x installs build their own and pacstrap the NVIDIA stack"
-      rm -f "$root/var/lib/omarchy-iso/prebuilt-uki-n1x.efi" "$root/var/lib/omarchy-iso/prebuilt-uki-n1x.modules" \
+      rm -f "$root/var/lib/sigmaos-iso/prebuilt-uki-n1x.efi" "$root/var/lib/sigmaos-iso/prebuilt-uki-n1x.modules" \
         "$(n1x_layer_path)"
     }
   fi
 
   # Only this build uses these; the installed system has no use for them.
   rm -f "$root/etc/mkinitcpio-prebuilt-uki.conf" "$root/etc/kernel/cmdline.prebuilt-uki" \
-    "$root/etc/vconsole.conf.prebuilt-uki" "$root/usr/lib/initcpio/install/omarchy-vconsole-room"
+    "$root/etc/vconsole.conf.prebuilt-uki" "$root/usr/lib/initcpio/install/sigmaos-vconsole-room"
 fi
 
 # The image is the loop backing file itself: the same on-disk bytes, written
@@ -651,7 +651,7 @@ echo "Shrinking image btrfs to ${shrink_mb}M (used $((used_bytes / 1048576))M + 
 # If the shrink fails, ship the image at its current size.
 if ! btrfs filesystem resize "${shrink_mb}M" "$mnt"; then
   echo "WARNING: btrfs shrink to ${shrink_mb}M failed; keeping the current size"
-  image_size=${OMARCHY_IMAGE_SIZE:-24G}
+  image_size=${SIGMAOS_IMAGE_SIZE:-24G}
   shrink_mb=$(( ${image_size%G} * 1024 ))
 fi
 # Free space inside the image still holds what the build and the shrink's
@@ -670,9 +670,9 @@ truncate -s "${shrink_mb}M" "$backing"
 # becomes 3.8 GB at zstd -3.
 #
 # As independent 256 KiB frames (level 3, a checksum each), which is what lets
-# omarchy-image-write decode and write it on every core at install time:
+# sigmaos-image-write decode and write it on every core at install time:
 # 0.9 s instead of 2.5 s through zstdcat | dd on a 990 PRO. Framing costs
 # 1.3% (55 MB). It is still one valid .zst; zstd -d reads it unchanged.
 echo "Packing the root image as 256 KiB zstd frames"
-omarchy-image-write pack "$backing" "$output"
+sigmaos-image-write pack "$backing" "$output"
 echo "Root image: $(du -h "$output" | cut -f1) at $output (from ${shrink_mb}M apparent input)"

@@ -74,8 +74,8 @@ if [[ -d /usr/share/fonts/noto-cjk ]]; then
   fc-cache -f >/dev/null 2>&1 || true
 fi
 
-mirror=/var/cache/omarchy/mirror/offline
-shipped_list=/usr/share/omarchy-iso/offline-mirror.shipped
+mirror=/var/cache/sigmaos/mirror/offline
+shipped_list=/usr/share/sigmaos-iso/offline-mirror.shipped
 
 [[ -f $shipped_list && -d $mirror ]] || exit 0
 

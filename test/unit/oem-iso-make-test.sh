@@ -1,12 +1,12 @@
 #!/bin/bash
 #
-# bin/omarchy-iso-make's OEM bundle flags, as far as the check that runs before
+# bin/sigmaos-iso-make's OEM bundle flags, as far as the check that runs before
 # anything is built: a bundle that is refused stops the command there.
 
 set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
-make="$ROOT/bin/omarchy-iso-make"
+make="$ROOT/bin/sigmaos-iso-make"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -40,4 +40,4 @@ grep -q "no preset xx; the presets are: cn" "$work/err" || fail "an unknown pres
 
 [[ ! -e $work/reached ]] || fail "a refused bundle got as far as: $(cat "$work/reached")"
 
-echo "ok - an OEM bundle that is refused stops omarchy-iso-make before it builds anything"
+echo "ok - an OEM bundle that is refused stops sigmaos-iso-make before it builds anything"

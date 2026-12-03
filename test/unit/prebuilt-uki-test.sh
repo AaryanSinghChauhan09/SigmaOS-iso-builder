@@ -4,7 +4,7 @@
 # every machine that keeps the defaults, so it must stay small enough for the
 # boot loader to place: Limine boots a UKI as an EFI chainload and needs one
 # contiguous block below 4 GiB for it, and a ~250 MB UKI panics with "High
-# memory allocator: Out of memory" on some laptops (omacom/omarchy#5980), the
+# memory allocator: Out of memory" on some laptops (AaryanSinghChauhan09/sigmaos#5980), the
 # same failure class as GRUB with the 241 MiB live initramfs (#128).
 
 set -euo pipefail
@@ -36,13 +36,13 @@ if prebuilt_uki_size_ok "$work/big.efi" >/dev/null 2>"$work/err"; then fail "a 1
 grep -q "over the" "$work/err" || fail "the refusal does not say why: $(cat "$work/err")"
 echo "ok - a pre-built UKI over 128 MiB stops the build"
 
-# The N1x UKI is built with the MODULES lines omarchy's n1x.sh writes, read out
+# The N1x UKI is built with the MODULES lines sigmaos's n1x.sh writes, read out
 # of its heredocs and normalized the way the installer reads the target's
 # (_initramfs_module_lines), or no N1x would ever match it.
 eval "$(sed -n '/^n1x_module_lines() {$/,/^}$/p' "$builder")"
 declare -F n1x_module_lines >/dev/null || fail "the builder has no n1x_module_lines"
 cat >"$work/n1x.sh" <<'SCRIPT'
-cat > /etc/mkinitcpio.conf.d/omarchy-n1x-input.conf <<'CONF'
+cat > /etc/mkinitcpio.conf.d/sigmaos-n1x-input.conf <<'CONF'
 MODULES+=(i2c_mt65xx   i2c_hid_acpi)
 CONF
 if true; then

@@ -1,10 +1,10 @@
 #!/bin/bash
 #
 # Desktop smoke: after a real first-boot provisioning, prove the graphical
-# session comes up and Omarchy's primary keybindings actually drive it --
+# session comes up and SigmaOS's primary keybindings actually drive it --
 # launcher surfaces, terminals, tiling, floating, and workspaces -- checked
 # through Hyprland's own IPC (hyprctl/jq) rather than screenshots. Ported from
-# bin/omarchy-iso-test's shortcut_smoke_phase into the base-image framework so
+# bin/sigmaos-iso-test's shortcut_smoke_phase into the base-image framework so
 # it runs per-PR alongside the install matrix.
 #
 # Runs on the default variant only: desktop behaviour does not vary by disk
@@ -38,8 +38,8 @@ ssh_session() {
     export LANG=\${LANG:-C.UTF-8}; \
     export HYPRLAND_INSTANCE_SIGNATURE=\$(ls -t \$XDG_RUNTIME_DIR/hypr | head -1); \
     export WAYLAND_DISPLAY=\$(find \$XDG_RUNTIME_DIR -maxdepth 1 -name 'wayland-*' ! -name '*.lock' -printf '%f\\n' | head -1); \
-    export OMARCHY_PATH=/usr/share/omarchy; \
-    export PATH=\$OMARCHY_PATH/bin:\$PATH; \
+    export SIGMAOS_PATH=/usr/share/sigmaos; \
+    export PATH=\$SIGMAOS_PATH/bin:\$PATH; \
     $command" </dev/null
 }
 
@@ -62,14 +62,14 @@ wait_for_guest_state() {
   printf 'ok - %s\n' "$description"
 }
 
-# The browser the installed Omarchy opens links with, read the way its own
+# The browser the installed SigmaOS opens links with, read the way its own
 # launcher reads it: xdg-settings names the desktop entry, and the entry's
 # Exec= names the command. 4.5 ships Chromium and quattro Google Chrome
-# (omacom/omarchy#18240), so the test names neither. BROWSER and the
-# desktop-specific list route back to omarchy-browser.desktop, which only
+# (AaryanSinghChauhan09/sigmaos#18240), so the test names neither. BROWSER and the
+# desktop-specific list route back to sigmaos-browser.desktop, which only
 # hands links to that launcher, so xdg-settings reads neither. Both browsers
 # are Chromium builds: windows and cores still match "chrom", and the profile
-# lives under the name omarchy-launch-browser focuses by.
+# lives under the name sigmaos-launch-browser focuses by.
 read_default_browser() {
   local answer
 
@@ -100,11 +100,11 @@ guest_layer_absent() {
 # the keyboard for the checks after it. The dock's app picker has no hide
 # command; its apps command toggles it.
 close_shortcut_surfaces() {
-  ssh_session 'for plugin in omarchy.menu omarchy.emojis omarchy.clipboard omarchy.audio; do
-    omarchy-shell shell hide "$plugin" >/dev/null 2>&1 || true
+  ssh_session 'for plugin in sigmaos.menu sigmaos.emojis sigmaos.clipboard sigmaos.audio; do
+    sigmaos-shell shell hide "$plugin" >/dev/null 2>&1 || true
   done
-  if hyprctl -j layers | jq -e '\''[.. | objects | select(.namespace? == "omarchy-dock-apps")] | length > 0'\'' >/dev/null; then
-    omarchy-shell omarchy.dock apps >/dev/null 2>&1 || true
+  if hyprctl -j layers | jq -e '\''[.. | objects | select(.namespace? == "sigmaos-dock-apps")] | length > 0'\'' >/dev/null; then
+    sigmaos-shell sigmaos.dock apps >/dev/null 2>&1 || true
   fi' >/dev/null 2>&1 || true
 }
 
@@ -208,13 +208,13 @@ verify_desktop_shortcuts() {
 }
 
 verify_universal_clipboard_shortcuts() {
-  local copy_token="OmarchyUniversalCopy$(date +%s)"
-  local paste_token="OmarchyUniversalPaste$(date +%s)"
-  local terminal_token="OmarchyTerminalPaste$(date +%s)"
-  local terminal_result="/tmp/omarchy-universal-terminal-paste"
+  local copy_token="SigmaOSUniversalCopy$(date +%s)"
+  local paste_token="SigmaOSUniversalPaste$(date +%s)"
+  local terminal_token="SigmaOSTerminalPaste$(date +%s)"
+  local terminal_result="/tmp/sigmaos-universal-terminal-paste"
 
   cleanup_shortcut_state
-  ssh_session "systemd-run --user --quiet --collect --unit=omarchy-browser-smoke-clipboard-\$RANDOM \
+  ssh_session "systemd-run --user --quiet --collect --unit=sigmaos-browser-smoke-clipboard-\$RANDOM \
     uwsm-app -- '$BROWSER_COMMAND' --new-window about:blank"
   if ! wait_for_guest_state "universal clipboard test opens the default browser" 45 \
     ssh_session "hyprctl -j clients | jq -e '[.[] | select(.class | test(\"(?i)chrom\"))] | length == 1'"; then
@@ -283,17 +283,17 @@ verify_universal_clipboard_shortcuts() {
 shortcut_smoke_phase() {
   log "Exercising primary desktop shortcuts through the VM keyboard"
 
-  local name chord namespace apps_namespace=omarchy-menu
-  # Super+Alt+Space opens the dock's app picker since omacom/omarchy#15263
-  # and the menu before it. Expect whichever the installed Omarchy binds.
-  if ssh_session "grep -q 'omarchy.dock apps' /usr/share/omarchy/default/hypr/bindings/utilities.lua"; then
-    apps_namespace=omarchy-dock-apps
+  local name chord namespace apps_namespace=sigmaos-menu
+  # Super+Alt+Space opens the dock's app picker since AaryanSinghChauhan09/sigmaos#15263
+  # and the menu before it. Expect whichever the installed SigmaOS binds.
+  if ssh_session "grep -q 'sigmaos.dock apps' /usr/share/sigmaos/default/hypr/bindings/utilities.lua"; then
+    apps_namespace=sigmaos-dock-apps
   fi
-  local shortcuts="menu|meta_l-spc|omarchy-menu
+  local shortcuts="menu|meta_l-spc|sigmaos-menu
 apps|meta_l-alt-spc|$apps_namespace
-emojis|meta_l-ctrl-e|omarchy-emojis
-clipboard|meta_l-ctrl-v|omarchy-clipboard
-audio-panel|meta_l-ctrl-a|omarchy-keyboard-panel"
+emojis|meta_l-ctrl-e|sigmaos-emojis
+clipboard|meta_l-ctrl-v|sigmaos-clipboard
+audio-panel|meta_l-ctrl-a|sigmaos-keyboard-panel"
 
   cleanup_shortcut_state
   while IFS='|' read -r name chord namespace; do
@@ -315,17 +315,17 @@ audio-panel|meta_l-ctrl-a|omarchy-keyboard-panel"
 # the path rather than reproduces the crash: a window must appear and no
 # core may be recorded, each time on a fresh profile.
 browser_launch_phase() {
-  local launches=${OMARCHY_BROWSER_LAUNCHES:-3} i out failed=0
+  local launches=${SIGMAOS_BROWSER_LAUNCHES:-3} i out failed=0
 
   # Without a command there is nothing to launch, and the profile path below
   # would be the whole of ~/.config. read_default_browser has failed already.
   [[ -n $BROWSER_COMMAND ]] || return
 
   for ((i = 1; i <= launches; i++)); do
-    out=$(ssh_session "systemctl --user stop 'omarchy-browser-smoke-*' 2>/dev/null; sleep 1; \
+    out=$(ssh_session "systemctl --user stop 'sigmaos-browser-smoke-*' 2>/dev/null; sleep 1; \
       rm -rf ~/.config/$BROWSER_NAME ~/.cache/$BROWSER_NAME; \
       before=\$(coredumpctl list --no-legend 2>/dev/null | grep -c chrom); \
-      systemd-run --user --quiet --collect --unit=omarchy-browser-smoke-$i-\$RANDOM uwsm-app -- '$BROWSER_COMMAND' 'https://example.com/?omarchy-smoke=$i'; \
+      systemd-run --user --quiet --collect --unit=sigmaos-browser-smoke-$i-\$RANDOM uwsm-app -- '$BROWSER_COMMAND' 'https://example.com/?sigmaos-smoke=$i'; \
       sleep 9; \
       after=\$(coredumpctl list --no-legend 2>/dev/null | grep -c chrom); \
       windows=\$(hyprctl -j clients | jq '[.[] | select(.class | test(\"(?i)chrom\"))] | length'); \
@@ -335,7 +335,7 @@ browser_launch_phase() {
       [[ ${BASH_REMATCH[1]} == "${BASH_REMATCH[2]}" && ${BASH_REMATCH[3]} -ge 1 ]] || ((failed += 1))
   done
   check "the default browser opens a link on a fresh profile, $launches times, without a core dump (failed: $failed)" test "$failed" -eq 0
-  ssh_session "systemctl --user stop 'omarchy-browser-smoke-*'" >/dev/null 2>&1 || true
+  ssh_session "systemctl --user stop 'sigmaos-browser-smoke-*'" >/dev/null 2>&1 || true
 }
 
 # ------------------------------------------------------- reaching the desktop
@@ -343,7 +343,7 @@ browser_launch_phase() {
 ssh_ready() { ssh_guest true; }
 
 # The base was provisioned at install time (cidata created the owner), so it
-# boots straight to a graphical login -- the Omarchy logo over a password field
+# boots straight to a graphical login -- the SigmaOS logo over a password field
 # -- rendered by a Wayland greeter running as its own user, not the first-boot
 # wizard. It can take input once any Wayland compositor is up.
 login_ready() {
@@ -354,8 +354,8 @@ login_ready() {
 
 session_unlocked() { ! ssh_guest "pgrep -x hyprlock" >/dev/null 2>&1; }
 
-# The first login's setup, omarchy-provision-first-run, runs beside the
-# session's first seconds, and its Superwhisper step (omacom/omarchy#17286)
+# The first login's setup, sigmaos-provision-first-run, runs beside the
+# session's first seconds, and its Superwhisper step (AaryanSinghChauhan09/sigmaos#17286)
 # has the shell reload its plugins: the menu and every panel close, an open
 # still loading is dropped, and the wallpaper is gone until they are back.
 # Super+Space pressed then opened nothing in about a third of the runs. The
@@ -366,9 +366,9 @@ session_unlocked() { ! ssh_guest "pgrep -x hyprlock" >/dev/null 2>&1; }
 # it: hence the [o] and the split quoting. A renamed setup command fails the
 # wait instead of quietly letting the flake back in.
 desktop_settled() {
-  ssh_session 'command -v "omarchy-provision-first-"run >/dev/null &&
+  ssh_session 'command -v "sigmaos-provision-first-"run >/dev/null &&
     ! pgrep -f "[o]marchy-provision-first-run" >/dev/null &&
-    [[ $(omarchy-shell shell call omarchy.menu ping "") == ok ]]'
+    [[ $(sigmaos-shell shell call sigmaos.menu ping "") == ok ]]'
 }
 
 # Ground truth for when a wait above times out: what is actually running, who is
@@ -408,10 +408,10 @@ reach_desktop() {
   wait_for_guest_state "the session unlocks for the owner" 30 session_unlocked || return 1
   if ! wait_for_guest_state "the desktop settles after the first login's setup" 120 desktop_settled; then
     capture_console "failure-desktop-settle"
-    ssh_guest "cat ~/.local/state/omarchy/first-run.log" >"$RUN_DIR/first-run.txt" 2>&1 || true
-    ssh_session 'pgrep -af "[o]marchy-provision-first-run"; omarchy-shell shell call omarchy.menu ping ""' \
+    ssh_guest "cat ~/.local/state/sigmaos/first-run.log" >"$RUN_DIR/first-run.txt" 2>&1 || true
+    ssh_session 'pgrep -af "[o]marchy-provision-first-run"; sigmaos-shell shell call sigmaos.menu ping ""' \
       >"$RUN_DIR/desktop-settle.txt" 2>&1 || true
-    ssh_sudo 'journalctl -b -t omarchy-shell --no-pager' >>"$RUN_DIR/desktop-settle.txt" 2>&1 || true
+    ssh_sudo 'journalctl -b -t sigmaos-shell --no-pager' >>"$RUN_DIR/desktop-settle.txt" 2>&1 || true
     return 1
   fi
   capture_console "success-desktop-01-session"

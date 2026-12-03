@@ -9,7 +9,7 @@
 # will ask for, whatever they are called.
 #
 # The trees are the kernel package's, and those of each --trees package: one
-# the kernel depends on for its device trees, as linux-omarchy-dtbs.
+# the kernel depends on for its device trees, as linux-sigmaos-dtbs.
 set -euo pipefail
 
 tree_packages=()

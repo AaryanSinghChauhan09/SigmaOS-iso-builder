@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# bin/omarchy-iso-test without a VM: its functions are taken out of the
+# bin/sigmaos-iso-test without a VM: its functions are taken out of the
 # script and run against stubs for QEMU, QMP and OCR, so what the harness
 # decides from what it sees can be checked here.
 
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
-harness="$ROOT/bin/omarchy-iso-test"
+harness="$ROOT/bin/sigmaos-iso-test"
 bash -n "$harness"
 
 work=$(mktemp -d)
@@ -33,13 +33,13 @@ take() {
 # installed system has to come up to its own console login.
 
 take install_phase wait_for_first_boot_login
-GUEST_HOSTNAME="omarchy-test"
+GUEST_HOSTNAME="sigmaos-test"
 SSH_KEY="$work/id_ed25519"
 BASE_DISK="$work/base.qcow2"
 BASE_OVMF="$work/OVMF_VARS.fd"
 OVMF_VARS_TEMPLATE="$work/OVMF_VARS.template"
 RUN_DIR="$work"
-ISO="$work/omarchy.iso"
+ISO="$work/sigmaos.iso"
 BOOT_TIMEOUT=60
 FREE_SPACE=false PROVISION=false ENCRYPT=false NO_NETWORK=true
 OEM=false
@@ -81,7 +81,7 @@ screens "" "archiso login:"
 offline_install
 ((installed != 0)) || fail "an offline install passed without the installed system reaching a login"
 
-screens "Rebooting" "" "SigmaOS 6.17 (tty3)" "omarchy-test login:"
+screens "Rebooting" "" "SigmaOS 6.17 (tty3)" "sigmaos-test login:"
 offline_install
 ((installed == 0)) || fail "an offline install that reached its login failed: $(cat "$work/err")"
 grep -qx "success-first-boot-no-network" "$work/captured" ||
@@ -95,10 +95,10 @@ echo "ok - an offline install passes only once the installed system reaches its 
 # (Arch's acpica) when either is asked for, and a table that does not compile
 # has to say why.
 
-# The setup is the block of omarchy-pkg-add lines at the top level.
-setup=$(sed -n '/^omarchy-pkg-add qemu-full/,/^$/p' "$harness")
-[[ -n $setup ]] || fail "the harness no longer installs its dependencies with omarchy-pkg-add"
-omarchy-pkg-add() { added+=("$@"); }
+# The setup is the block of sigmaos-pkg-add lines at the top level.
+setup=$(sed -n '/^sigmaos-pkg-add qemu-full/,/^$/p' "$harness")
+[[ -n $setup ]] || fail "the harness no longer installs its dependencies with sigmaos-pkg-add"
+sigmaos-pkg-add() { added+=("$@"); }
 dependencies() { added=(); BATTERY=$1; shift; ACPI_HIDS=("$@"); eval "$setup"; }
 
 dependencies true
@@ -133,7 +133,7 @@ echo "ok - fake ACPI devices bring iasl with them and show its errors"
 naming=$(sed -n '/^BASE_NAME="/,/^BASE_DIR=/p' "$harness")
 [[ -n $naming ]] || fail "the harness no longer names its base image with BASE_NAME"
 base_name() { # [VAR=value | VAR+=(value)]...
-  ISO="$work/omarchy.iso" KEYBOARD_LABEL="English (US)" REPO_DIR="$work"
+  ISO="$work/sigmaos.iso" KEYBOARD_LABEL="English (US)" REPO_DIR="$work"
   ENCRYPT=false PROVISION=false FREE_SPACE=false
   FAKE_PCI=() SMBIOS=() CPU_ID="" BATTERY=false ACPI_HIDS=() NO_NETWORK=false
   local setting
@@ -142,7 +142,7 @@ base_name() { # [VAR=value | VAR+=(value)]...
   echo "$BASE_NAME"
 }
 
-[[ $(base_name) == omarchy ]] || fail "the plain install's base image moved to $(base_name), so existing ones are not reused"
+[[ $(base_name) == sigmaos ]] || fail "the plain install's base image moved to $(base_name), so existing ones are not reused"
 declare -A seen=([$(base_name)]="no fake hardware")
 for setting in "FAKE_PCI+=(106b:1802:088000)" "FAKE_PCI+=(10de:2684:030000)" \
   "SMBIOS+=('manufacturer=Framework,,product=Laptop 16')" "CPU_ID=vendor=GenuineIntel,model=170" \
@@ -212,11 +212,11 @@ echo "ok - fake PCI devices stay up as long as their VM, and stop after it"
 
 # An OEM install is always full-disk, so asking for the free-space fixture
 # with it is refused before a disk is made or a package installed.
-touch "$work/omarchy-oem.iso"
+touch "$work/sigmaos-oem.iso"
 mkdir -p "$work/refuse"
-printf '#!/bin/bash\necho reached >"%s/refuse/setup"\nexit 1\n' "$work" >"$work/refuse/omarchy-pkg-add"
-chmod +x "$work/refuse/omarchy-pkg-add"
-! PATH="$work/refuse:$PATH" bash "$harness" "$work/omarchy-oem.iso" --oem --free-space 2>"$work/err" ||
+printf '#!/bin/bash\necho reached >"%s/refuse/setup"\nexit 1\n' "$work" >"$work/refuse/sigmaos-pkg-add"
+chmod +x "$work/refuse/sigmaos-pkg-add"
+! PATH="$work/refuse:$PATH" bash "$harness" "$work/sigmaos-oem.iso" --oem --free-space 2>"$work/err" ||
   fail "--oem --free-space was accepted"
 grep -q -- "--oem installs over the whole disk" "$work/err" || fail "--oem --free-space was refused without saying why: $(cat "$work/err")"
 [[ ! -e $work/refuse/setup ]] || fail "--oem --free-space got as far as installing dependencies"
@@ -278,7 +278,7 @@ echo "ok - an OEM install is sent no keys, and is not asked for a free-space ins
   # from Ctrl+C's reboot offer and from declining, and only then accepts.
   GREETER_TEXT="Start Setup" OEM_EULA=true
   agreement="Do you accept this agreement?"
-  drive "Acme Book 14, pouwered by Omarchy Press Return to Start Setup" "Language" "Select keyboard layout" "$zones" "Username>" "Password>" \
+  drive "Acme Book 14, pouwered by SigmaOS Press Return to Start Setup" "Language" "Select keyboard layout" "$zones" "Username>" "Password>" \
     "Confirm>" "Does this look right?" "$agreement" "Reboot this machine?" "$agreement" \
     "Shut doun this machine? Yes, shut doun No, back to the agreement" "$agreement" "50%" "desktop" "desktop"
   driven_ok
@@ -318,21 +318,21 @@ echo "ok - first-boot setup is answered in whichever order it asks"
   take verify_oem_setup
   GUEST_USER=owner OEM_EULA=true RUN_DIR="$work/oem-run" OEM_BUNDLE="$work/oem-run/oem-bundle"
   guest="$work/oem-guest"
-  mkdir -p "$RUN_DIR" "$guest/etc/omarchy" "$guest/var/lib/omarchy/oem"
+  mkdir -p "$RUN_DIR" "$guest/etc/sigmaos" "$guest/var/lib/sigmaos/oem"
   python3 "$ROOT/builder/oem-bundle.py" "$OEM_BUNDLE" "--config=$ROOT/test/unit/fixtures/oem/oem.json"
   log() { :; }
   # The guest's files are the ones under $guest.
   ssh_guest() {
-    local command=${1//\/etc\/omarchy/$guest/etc/omarchy}
-    bash -c "${command//\/var\/lib\/omarchy/$guest/var/lib/omarchy}"
+    local command=${1//\/etc\/sigmaos/$guest/etc/sigmaos}
+    bash -c "${command//\/var\/lib\/sigmaos/$guest/var/lib/sigmaos}"
   }
   accepted() {
-    printf '{"oem": "%s", "sha256": "%s", "accepted_by": "%s"}\n' "$@" >"$guest/var/lib/omarchy/oem/eula-accepted.json"
+    printf '{"oem": "%s", "sha256": "%s", "accepted_by": "%s"}\n' "$@" >"$guest/var/lib/sigmaos/oem/eula-accepted.json"
   }
   verified() { (set -e; verify_oem_setup) 2>"$work/err"; }
   terms=$(sha256sum <"$OEM_BUNDLE/eula.txt" | cut -d' ' -f1)
 
-  cp -r "$OEM_BUNDLE" "$guest/etc/omarchy/oem"
+  cp -r "$OEM_BUNDLE" "$guest/etc/sigmaos/oem"
   accepted "Acme Computers" "$terms" owner
   verified || fail "a machine carrying the bundle and its accepted agreement was refused: $(cat "$work/err")"
 
@@ -342,11 +342,11 @@ echo "ok - first-boot setup is answered in whichever order it asks"
   ! verified || fail "a record naming another OEM passed"
   accepted "Acme Computers" "$terms" someone-else
   ! verified || fail "a record of another account passed"
-  rm "$guest/var/lib/omarchy/oem/eula-accepted.json"
+  rm "$guest/var/lib/sigmaos/oem/eula-accepted.json"
   ! verified || fail "a machine with no record of acceptance passed"
 
   accepted "Acme Computers" "$terms" owner
-  echo "older terms" >"$guest/etc/omarchy/oem/eula.txt"
+  echo "older terms" >"$guest/etc/sigmaos/oem/eula.txt"
   ! verified || fail "a machine carrying another agreement passed"
 )
 
@@ -356,10 +356,10 @@ echo "ok - an OEM install is held to its config's bundle and to a record of its 
 # function against the product's actual ordering, refusing an erase choice.
 (
   take drive_configurator
-  source "$ROOT/configs/airootfs/usr/share/omarchy-iso/disk-partitioning.sh"
+  source "$ROOT/configs/airootfs/usr/share/sigmaos-iso/disk-partitioning.sh"
   mapfile -t modes < <(install_mode_choices true false)
   FREE_SPACE=true PROVISION=false ENCRYPT=true
-  KEYBOARD_LABEL="English (US)" GUEST_USER=omarchy GUEST_PASSWORD=omarchy
+  KEYBOARD_LABEL="English (US)" GUEST_USER=sigmaos GUEST_PASSWORD=sigmaos
   picking=false selected=0 choice=""
   type_text() { :; }
   capture_console() { :; }

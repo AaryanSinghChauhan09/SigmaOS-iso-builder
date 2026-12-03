@@ -60,23 +60,23 @@ initramfs() { # path keymap
 # then the snapshot entries.
 bios_boot() { # keymap
   rm -rf "$work/root"
-  initramfs "$work/root/boot/f00d/linux-omarchy/initramfs-linux-omarchy" "$1"
-  initramfs "$work/root/boot/f00d/limine_history/initramfs-linux-omarchy" us
+  initramfs "$work/root/boot/f00d/linux-sigmaos/initramfs-linux-sigmaos" "$1"
+  initramfs "$work/root/boot/f00d/limine_history/initramfs-linux-sigmaos" us
   cat >"$work/root/boot/limine.conf" <<'EOF'
-/+Omarchy
-comment: Omarchy
-  //linux-omarchy
-  comment: kernel-id=linux-omarchy
+/+SigmaOS
+comment: SigmaOS
+  //linux-sigmaos
+  comment: kernel-id=linux-sigmaos
   protocol: linux
-  path: boot():/f00d/linux-omarchy/vmlinuz-linux-omarchy#abcd
-  module_path: boot():/f00d/linux-omarchy/initramfs-linux-omarchy#abcd
+  path: boot():/f00d/linux-sigmaos/vmlinuz-linux-sigmaos#abcd
+  module_path: boot():/f00d/linux-sigmaos/initramfs-linux-sigmaos#abcd
   cmdline: root=UUID=test rw
      //Snapshots
      ///1 | 2026-10-01 00:00:00
-     ////linux-omarchy
+     ////linux-sigmaos
      protocol: linux
-     path: boot():/f00d/limine_history/vmlinuz-linux-omarchy#abcd
-     module_path: boot():/f00d/limine_history/initramfs-linux-omarchy#abcd
+     path: boot():/f00d/limine_history/vmlinuz-linux-sigmaos#abcd
+     module_path: boot():/f00d/limine_history/initramfs-linux-sigmaos#abcd
      cmdline: root=UUID=test rw rootflags=subvol=/@/.snapshots/1/snapshot
 EOF
 }
@@ -87,7 +87,7 @@ verify() { # firmware: run the scenario's checks, the failures into $FAILURES
 }
 
 rm -rf "$work/root"
-initramfs "$work/root/boot/EFI/Linux/omarchy_linux-omarchy.efi" uk
+initramfs "$work/root/boot/EFI/Linux/sigmaos_linux-sigmaos.efi" uk
 verify uefi
 ((FAILURES == 0)) || fail "a UEFI install with the layout in its UKI failed: $(grep 'not ok' "$work/out")"
 echo "ok - a UEFI install is checked in its UKI"

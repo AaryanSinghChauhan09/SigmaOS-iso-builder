@@ -34,19 +34,19 @@ desc() {
 desc acer-aspire-14-ai-firmware-20261102-2 acer-aspire-14-ai-firmware qcom-firmware-x1p42100-acer-a14-11m
 desc asus-zenbook-a14-firmware-20261102-3 asus-zenbook-a14-firmware \
   qcom-firmware-x1e80100-asustek-zenbook-a14 qcom-firmware-x1p42100-asustek-zenbook-a14
-desc linux-omarchy-7.3-19 linux-omarchy linux=7.3 WIREGUARD-MODULE
-desc omarchy-settings-3.2-1 omarchy-settings
-(cd "$fixture/db" && bsdtar -czf "$fixture/omarchy.db" -- *)
+desc linux-sigmaos-7.3-19 linux-sigmaos linux=7.3 WIREGUARD-MODULE
+desc sigmaos-settings-3.2-1 sigmaos-settings
+(cd "$fixture/db" && bsdtar -czf "$fixture/sigmaos.db" -- *)
 
 mkdir -p "$fixture/other/hello-1-1"
 printf '%%NAME%%\nhello\n\n%%PROVIDES%%\nqcom-firmware-in-another-repo\n\n' >"$fixture/other/hello-1-1/desc"
 (cd "$fixture/other" && bsdtar -czf "$fixture/other.db" -- *)
 
-got=$(qcom_oem_firmware_packages "$fixture/omarchy.db")
+got=$(qcom_oem_firmware_packages "$fixture/sigmaos.db")
 expected=$'acer-aspire-14-ai-firmware\nasus-zenbook-a14-firmware'
 [[ $got == "$expected" ]] || fail "expected the two firmware packages, once each, got: $got"
 
-got=$(qcom_oem_firmware_packages "$fixture/omarchy.db" "$fixture/other.db")
+got=$(qcom_oem_firmware_packages "$fixture/sigmaos.db" "$fixture/other.db")
 [[ $got == *hello* ]] || fail "reads every database it is given"
 
 [[ -z $(qcom_oem_firmware_packages) ]] || fail "no databases, no packages"

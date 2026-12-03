@@ -24,10 +24,10 @@ source "$work/fn.sh"
 
 archinstall_packages_file=$ROOT/builder/archinstall.packages
 build_cache_dir=$work/cache
-mkdir -p "$build_cache_dir/airootfs/usr/share/omarchy-iso"
-printf '%s\n' hyprland snapper >"$build_cache_dir/airootfs/usr/share/omarchy-iso/omarchy-base.packages"
+mkdir -p "$build_cache_dir/airootfs/usr/share/sigmaos-iso"
+printf '%s\n' hyprland snapper >"$build_cache_dir/airootfs/usr/share/sigmaos-iso/sigmaos-base.packages"
 image_arch_packages=()
-OMARCHY_RUNTIME_PACKAGE=omarchy OMARCHY_SETTINGS_PACKAGE=omarchy-settings OMARCHY_NVIM_PACKAGE=omarchy-nvim
+SIGMAOS_RUNTIME_PACKAGE=sigmaos SIGMAOS_SETTINGS_PACKAGE=sigmaos-settings SIGMAOS_NVIM_PACKAGE=sigmaos-nvim
 
 mapfile -t image < <(image_package_list)
 has() { printf '%s\n' "${image[@]}" | grep -qxF "$1"; }
@@ -45,7 +45,7 @@ for pkg in alsa-firmware sof-firmware tailscale; do
     fail=1
   fi
 done
-for pkg in amd-ucode intel-ucode linux-omarchy linux-omarchy-headers base linux-firmware hyprland omarchy; do
+for pkg in amd-ucode intel-ucode linux-sigmaos linux-sigmaos-headers base linux-firmware hyprland sigmaos; do
   has "$pkg" || { echo "the image lacks $pkg, which every install gets"; fail=1; }
 done
 (( fail == 0 )) || exit 1

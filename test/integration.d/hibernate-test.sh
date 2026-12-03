@@ -8,7 +8,7 @@
 # marker in tmpfs: it cannot survive anything but a restored memory image.
 #
 # A fresh install does not set hibernation up, so the test does what an owner
-# would: `omarchy-hibernation-setup`, then a boot of the rebuilt UKI so the
+# would: `sigmaos-hibernation-setup`, then a boot of the rebuilt UKI so the
 # resume parameters are on the cmdline. Every boot after the first reuses the
 # run's own disk instead of a fresh overlay of the base image.
 #
@@ -41,9 +41,9 @@ set_up_hibernation() {
       ssh_sudo "! grep -q /swap/swapfile /etc/fstab"
   fi
   local setup_status=0
-  ssh_sudo "OMARCHY_PATH=/usr/share/omarchy omarchy-hibernation-setup --force" \
+  ssh_sudo "SIGMAOS_PATH=/usr/share/sigmaos sigmaos-hibernation-setup --force" \
     >"$RUN_DIR/hibernation-setup.log" 2>&1 || setup_status=$?
-  check "omarchy-hibernation-setup sets hibernation up (see hibernation-setup.log)" test "$setup_status" -eq 0
+  check "sigmaos-hibernation-setup sets hibernation up (see hibernation-setup.log)" test "$setup_status" -eq 0
   if ((setup_status != 0)); then
     stop_vm
     return 1

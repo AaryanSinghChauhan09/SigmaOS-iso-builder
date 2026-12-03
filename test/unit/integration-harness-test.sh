@@ -67,7 +67,7 @@ take ssh_authorize_smbios
 BASE_DIR="$work/base"
 SSH_KEY="$work/id_ed25519"
 HTTP_PORT=2323
-GUEST_USER=omarchy GUEST_PASSWORD=omarchy
+GUEST_USER=sigmaos GUEST_PASSWORD=sigmaos
 echo "ssh-ed25519 AAAA test" >"$SSH_KEY.pub"
 mkdir -p "$work/bin"
 printf '#!/bin/sh\nexit 0\n' >"$work/bin/python3" # the live bootstrap's HTTP server
@@ -91,16 +91,16 @@ for ((i = 0; i < ${#smbios[@]}; i += 2)); do
   # QEMU splits an option at each comma.
   [[ ${smbios[i + 1]#type=11,value=} != *,* ]] || fail "a credential carries a comma: ${smbios[i + 1]}"
 done
-script=$(credential omarchy-test.authorize-ssh) || fail "no script credential"
+script=$(credential sigmaos-test.authorize-ssh) || fail "no script credential"
 bash -n <<<"$script" || fail "the script credential is not valid shell"
 grep -qF "$(<"$SSH_KEY.pub")" <<<"$script" || fail "the script does not carry the harness's key"
 grep -q "id -u $GUEST_USER .*provisioning/pending" <<<"$script" ||
   fail "the script does not wait for the owner and the end of provisioning"
-unit=$(credential systemd.extra-unit.omarchy-test-authorize-ssh.service) || fail "no unit credential"
-grep -qx 'ExecStart=/bin/bash %d/omarchy-test.authorize-ssh' <<<"$unit" || fail "the unit does not run the script: $unit"
-grep -qx 'ImportCredential=omarchy-test.authorize-ssh' <<<"$unit" || fail "the unit does not import the script: $unit"
-dropin=$(credential "systemd.unit-dropin.multi-user.target~omarchy-test") || fail "no drop-in credential"
-grep -qx 'Wants=omarchy-test-authorize-ssh.service' <<<"$dropin" || fail "nothing starts the unit: $dropin"
+unit=$(credential systemd.extra-unit.sigmaos-test-authorize-ssh.service) || fail "no unit credential"
+grep -qx 'ExecStart=/bin/bash %d/sigmaos-test.authorize-ssh' <<<"$unit" || fail "the unit does not run the script: $unit"
+grep -qx 'ImportCredential=sigmaos-test.authorize-ssh' <<<"$unit" || fail "the unit does not import the script: $unit"
+dropin=$(credential "systemd.unit-dropin.multi-user.target~sigmaos-test") || fail "no drop-in credential"
+grep -qx 'Wants=sigmaos-test-authorize-ssh.service' <<<"$dropin" || fail "nothing starts the unit: $dropin"
 echo "ok - the guest is given a unit that authorizes the harness's SSH key after provisioning"
 
 # The script itself, run as the guest would run it, against a guest's commands
@@ -151,7 +151,7 @@ take wait_for_unattended_install answer_luks_prompt
 ENCRYPT=true
 INSTALL_TIMEOUT=600
 ssh_guest() { false; }
-ocr_screen() { echo "OMARCHY"; } # the logo and nothing else, for ever
+ocr_screen() { echo "SIGMAOS"; } # the logo and nothing else, for ever
 
 echo 0 >"$work/slept"
 : >"$work/pressed"
@@ -190,8 +190,8 @@ for layout in us uk de; do
   ((status == 0)) || fail "the $layout layout was refused: $(cat "$work/out")"
 done
 run kb_layout_typeable fr
-((status != 0)) || fail "the fr layout was accepted, where the passphrase omarchy types as o,qrchy"
-grep -q "OMARCHY_INTEGRATION_KB_LAYOUT=fr" "$work/out" || fail "the refusal does not name the setting: $(cat "$work/out")"
+((status != 0)) || fail "the fr layout was accepted, where the passphrase sigmaos types as o,qrchy"
+grep -q "SIGMAOS_INTEGRATION_KB_LAYOUT=fr" "$work/out" || fail "the refusal does not name the setting: $(cat "$work/out")"
 echo "ok - a layout the harness cannot type is refused"
 
 # What type_text pressed for each text, under each layout.
@@ -202,20 +202,20 @@ typed() {
 }
 take type_text
 KB_LAYOUT=uk TYPE_LAYOUT=uk
-[[ $(typed omarchy) == "o m a r c h y" ]] || fail "the passphrase was typed under uk as $(typed omarchy)"
-[[ $(typed "test@omarchy.org") == "t e s t shift-apostrophe o m a r c h y dot o r g" ]] ||
-  fail "the email was typed under uk as $(typed "test@omarchy.org")"
+[[ $(typed sigmaos) == "o m a r c h y" ]] || fail "the passphrase was typed under uk as $(typed sigmaos)"
+[[ $(typed "test@sigmaos.org") == "t e s t shift-apostrophe o m a r c h y dot o r g" ]] ||
+  fail "the email was typed under uk as $(typed "test@sigmaos.org")"
 [[ $(typed "cd ~") == "c d spc shift-backslash" ]] || fail "~ was typed under uk as $(typed "cd ~")"
 TYPE_LAYOUT=us
-[[ $(typed "test@omarchy.org") == "t e s t shift-2 o m a r c h y dot o r g" ]] ||
-  fail "the email was typed under us as $(typed "test@omarchy.org")"
+[[ $(typed "test@sigmaos.org") == "t e s t shift-2 o m a r c h y dot o r g" ]] ||
+  fail "the email was typed under us as $(typed "test@sigmaos.org")"
 [[ $(typed "cd ~") == "c d spc shift-grave_accent" ]] || fail "~ was typed under us as $(typed "cd ~")"
 echo "ok - type_text types @ and ~ on the keys of the layout being typed into"
 
 # de: the passphrase's y is on the z key, which is what makes an encrypted de
 # install's boot a test of the LUKS prompt's layout.
 TYPE_LAYOUT=de
-[[ $(typed omarchy) == "o m a r c h z" ]] || fail "the passphrase was typed under de as $(typed omarchy)"
+[[ $(typed sigmaos) == "o m a r c h z" ]] || fail "the passphrase was typed under de as $(typed sigmaos)"
 [[ $(typed "Zy 9") == "shift-y z spc 9" ]] || fail "letters were typed under de as $(typed "Zy 9")"
 [[ $(typed "a-b") == "a refusal: type_text: cannot type - on the de layout" ]] || fail "a de symbol was typed: $(typed "a-b")"
 TYPE_LAYOUT=us
@@ -261,12 +261,12 @@ ocr_screen() { echo "archiso login:"; }
 wait_for_screen() { grep -qi "$1" <<<"$screen"; }
 ssh_live_root() { grep -q curl "$work/typed"; }
 type_text() { echo "$(grep ctrl-alt-f "$work/pressed" | tail -n1) $1" >>"$work/typed"; }
-screen=$'Omarchy 7.2.8-9-omarchy (tty3)\narchiso login: root\n11 iGarchiso \u00a5 #'
+screen=$'SigmaOS 7.2.8-9-sigmaos (tty3)\narchiso login: root\n11 iGarchiso \u00a5 #'
 : >"$work/pressed"; : >"$work/typed"
 run bootstrap_live_root_ssh
 ((status == 0)) || fail "the root prompt as OCR reads it was not taken for a shell: $(cat "$work/out")"
 grep -q '^ctrl-alt-f3 curl' "$work/typed" || fail "the bootstrap command was not typed at the root prompt: $(cat "$work/typed")"
-screen=$'Omarchy 7.2.8-9-omarchy (tty3)\narchiso login: root'
+screen=$'SigmaOS 7.2.8-9-sigmaos (tty3)\narchiso login: root'
 : >"$work/pressed"; : >"$work/typed"
 run bootstrap_live_root_ssh
 grep -q curl "$work/typed" && fail "the bootstrap command was typed at a login banner: $(cat "$work/typed")"
@@ -324,7 +324,7 @@ echo "ok - pxe's NBD wait keeps to 900 s after a failed load"
 # with an @ arrives with a " in its place.
 take_from "$ROOT/test/integration.d/factory-reset-test.sh" drive_first_boot
 take type_text
-KB_LAYOUT=uk TYPE_LAYOUT=uk GUEST_HOSTNAME=omarchy-test
+KB_LAYOUT=uk TYPE_LAYOUT=uk GUEST_HOSTNAME=sigmaos-test
 wait_for_screen() { true; }
 printf '%s\n' "Select keyboard layout" "Username" "Password" "Confirm password" \
   "Hostname" "Timezone" "Does this look right?" >"$work/screens"
@@ -350,7 +350,7 @@ echo "ok - the factory first boot is typed into as us after its keyboard step"
 take wait_for_ssh answer_luks_prompt type_text
 ENCRYPT=true KB_LAYOUT=uk TYPE_LAYOUT=uk
 ssh_guest() { [[ $(paste -sd' ' "$work/pressed") == *"o m a r c h y ret"* ]]; }
-for screen in "OMARCHY" "A password is required to access the root volume:"; do
+for screen in "SIGMAOS" "A password is required to access the root volume:"; do
   ocr_screen() { echo "$screen"; }
   : >"$work/pressed"
   run wait_for_ssh 300
@@ -358,7 +358,7 @@ for screen in "OMARCHY" "A password is required to access the root volume:"; do
 done
 echo "ok - wait_for_ssh types the passphrase at a logo-only prompt and a readable one"
 
-ocr_screen() { echo "omarchy-test login:"; }
+ocr_screen() { echo "sigmaos-test login:"; }
 : >"$work/pressed"
 run wait_for_ssh 60
 ((status == 1)) || fail "a booted console without SSH did not time out (status $status): $(tail -n3 "$work/out")"
@@ -377,14 +377,14 @@ echo "ok - wait_for_ssh types nothing into a booted console"
 naming=$(sed -n '/^BASE_DIR="/,/^RUN_DIR=/p' "$harness")
 [[ -n $naming ]] || fail "the harness no longer names its base folder with BASE_DIR"
 base_dir() { # [VAR=value]...
-  local ROOT=/r ISO=/i/omarchy-9.9.9.iso FIRMWARE=uefi VARIANT=default KB_LAYOUT=us \
+  local ROOT=/r ISO=/i/sigmaos-9.9.9.iso FIRMWARE=uefi VARIANT=default KB_LAYOUT=us \
     ENCRYPT=false UKI=false DISK_GB=40 SCENARIO=boot setting BASE_DIR RUN_DIR
   for setting; do eval "local $setting"; done
   eval "$naming"
   echo "$BASE_DIR"
 }
 
-[[ $(base_dir) == /r/test-runs/omarchy-9.9.9-integration ]] ||
+[[ $(base_dir) == /r/test-runs/sigmaos-9.9.9-integration ]] ||
   fail "the default install's base folder moved to $(base_dir), so the saved ones are not reused"
 declare -A seen=([$(base_dir)]="the default settings")
 for setting in FIRMWARE=bios VARIANT=small KB_LAYOUT=uk ENCRYPT=true UKI=true DISK_GB=24; do

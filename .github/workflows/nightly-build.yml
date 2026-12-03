@@ -5,22 +5,22 @@ name: Nightly ISO Build
 # publishes it with a latest.json saying what is in it.
 #
 #   edge    the ISO is built here, from the edge channel: its packages, its
-#           mirrors and the edge builds of Omarchy (omarchy-dev)
+#           mirrors and the edge builds of SigmaOS (sigmaos-dev)
 #   edge-aarch64
 #           the same for aarch64, on the ARM runner with KVM: the ISO is built
 #           from the edge channel, booted, installed, and installed again as an
 #           N1x. Only the ISO is published, no VM image yet.
-#   stable  the ISO is the last release: omacom/omarchy's latest release names
-#           the version, iso.omarchy.org has the ISO, its signature is checked.
+#   stable  the ISO is the last release: AaryanSinghChauhan09/sigmaos's latest release names
+#           the version, iso.sigmaos.org has the ISO, its signature is checked.
 #           Done once for each release, skipped on the nights after.
 #
-#   https://nightly.omarchy.org/<channel>/latest.json
-#   https://nightly.omarchy.org/edge/<version>/omarchy-edge-<version>.iso
-#   https://nightly.omarchy.org/edge/<version>/omarchy-edge-<version>.qcow2
-#   https://nightly.omarchy.org/edge/<version>/unpacked/    kernel, initramfs, vm-boot
-#   https://nightly.omarchy.org/stable/<version>/<run>/omarchy-<version>.qcow2
-#   https://nightly.omarchy.org/stable/<version>/<run>/unpacked/
-#   https://nightly.omarchy.org/edge-aarch64/<version>/omarchy-edge-<version>-aarch64.iso
+#   https://nightly.sigmaos.org/<channel>/latest.json
+#   https://nightly.sigmaos.org/edge/<version>/sigmaos-edge-<version>.iso
+#   https://nightly.sigmaos.org/edge/<version>/sigmaos-edge-<version>.qcow2
+#   https://nightly.sigmaos.org/edge/<version>/unpacked/    kernel, initramfs, vm-boot
+#   https://nightly.sigmaos.org/stable/<version>/<run>/sigmaos-<version>.qcow2
+#   https://nightly.sigmaos.org/stable/<version>/<run>/unpacked/
+#   https://nightly.sigmaos.org/edge-aarch64/<version>/sigmaos-edge-<version>-aarch64.iso
 #
 # Nothing is published unless the ISO installed and the image passed its
 # checks. A version's files are written once and never replaced: the CDN keeps
@@ -36,7 +36,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish to nightly.omarchy.org (only from quattro)"
+        description: "Publish to nightly.sigmaos.org (only from quattro)"
         type: boolean
         default: false
 
@@ -48,7 +48,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SITE: https://nightly.omarchy.org
+  SITE: https://nightly.sigmaos.org
 
 jobs:
   # Which channels this run makes, under which version, and where each goes:
@@ -67,7 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          release=$(gh api repos/omacom/omarchy/releases/latest --jq .tag_name)
+          release=$(gh api repos/AaryanSinghChauhan09/sigmaos/releases/latest --jq .tag_name)
           published=$(curl -fsL "$SITE/stable/latest.json?run=$GITHUB_RUN_ID" | jq -r .version || true)
           channels=$(./test/vm-image/nightly-plan "$(date -u +%Y.%m.%d)" "${{ github.run_number }}" "${{ github.run_attempt }}" \
             "$GITHUB_EVENT_NAME" "$release" "$published")
@@ -112,11 +112,11 @@ jobs:
       # missing there fails this build instead of being served from a cache.
       - name: Build the edge ISO
         if: matrix.channel == 'edge'
-        run: NO_BOOT_OFFER=1 ./bin/omarchy-iso-make --edge
+        run: NO_BOOT_OFFER=1 ./bin/sigmaos-iso-make --edge
 
       - name: Build the edge ISO (aarch64)
         if: matrix.channel == 'edge-aarch64'
-        run: ./bin/omarchy-iso-make --arch aarch64 --edge --no-boot-offer
+        run: ./bin/sigmaos-iso-make --arch aarch64 --edge --no-boot-offer
 
       # Good only if the signature is the release key's, the one in this repo.
       - name: Download the released ISO and check its signature
@@ -125,10 +125,10 @@ jobs:
           set -euo pipefail
           mkdir -p release
           iso=$(./test/vm-image/release-iso-name "$VERSION")
-          curl -fSL --retry 3 -o "release/$iso" "https://iso.omarchy.org/$iso"
-          curl -fsSL --retry 3 -o "release/$iso.sig" "https://iso.omarchy.org/$iso.sig"
+          curl -fSL --retry 3 -o "release/$iso" "https://iso.sigmaos.org/$iso"
+          curl -fsSL --retry 3 -o "release/$iso.sig" "https://iso.sigmaos.org/$iso.sig"
           home=$(mktemp -d)
-          gpg --homedir "$home" --quiet --batch --import builder/omarchy.gpg
+          gpg --homedir "$home" --quiet --batch --import builder/sigmaos.gpg
           key=$(gpg --homedir "$home" --batch --with-colons --list-keys | awk -F: '$1 == "fpr" { print $10; exit }')
           gpg --homedir "$home" --batch --status-fd 1 --verify "release/$iso.sig" "release/$iso" 2>/dev/null |
             grep -q "^\[GNUPG:\] VALIDSIG $key " || { echo "::error::$iso is not signed by $key"; exit 1; }
@@ -142,7 +142,7 @@ jobs:
         run: |
           sudo chmod 0666 /dev/kvm
           docker run --rm --device /dev/kvm -v "$PWD:/w" -w /w \
-            -e OMARCHY_INTEGRATION_DISK_CACHE=none \
+            -e SIGMAOS_INTEGRATION_DISK_CACHE=none \
             ghcr.io/archlinux/archlinux:latest bash -euo pipefail -c '
               # pacman 7 fails every sync on a kernel without Landlock, which
               # these runners have; builder/build-iso.sh does the same.
@@ -153,23 +153,23 @@ jobs:
               # The tools come from our own Arch mirror first, the public ones
               # after it. A mirror that drops one file must not fail the test:
               # try again.
-              sed -i "1i Server = https://mirror.omarchy.org/\$repo/os/\$arch" /etc/pacman.d/mirrorlist
+              sed -i "1i Server = https://mirror.sigmaos.org/\$repo/os/\$arch" /etc/pacman.d/mirrorlist
               for attempt in 1 2 3; do
                 pacman -Syu --noconfirm --needed qemu-system-x86 qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga qemu-img edk2-ovmf socat \
                   imagemagick tesseract tesseract-data-eng mtools dosfstools jq openssh openssl python curl binutils >/dev/null && break
                 [ "$attempt" -lt 3 ] || { echo "::error::the test container could not install its tools"; exit 1; }
                 echo "pacman failed, attempt $attempt of 3; trying again in 15 s"; sleep 15
               done
-              # test/integration installs its tools through Omarchy'"'"'s helper; they are installed above.
-              printf "#!/bin/sh\nexit 0\n" >/usr/local/bin/omarchy-pkg-add
-              chmod 0755 /usr/local/bin/omarchy-pkg-add
+              # test/integration installs its tools through SigmaOS'"'"'s helper; they are installed above.
+              printf "#!/bin/sh\nexit 0\n" >/usr/local/bin/sigmaos-pkg-add
+              chmod 0755 /usr/local/bin/sigmaos-pkg-add
               qemu-system-x86_64 --version | head -1
               ./test/integration release/*.iso boot ${{ matrix.channel == 'stable' && '--release-iso' || '' }} --no-preview --memory 8192 --timeout 1800
 
               base=$(ls -d test-runs/*-integration)
               ./test/vm-image/vm-seal "$base" sealed
               ./test/vm-image/vm-verify sealed | tee vm-verify.txt
-              ./test/vm-image/vm-boot sealed "pacman -Qq omarchy omarchy-dev 2>/dev/null | xargs pacman -Q; pacman -Qo /usr/lib/modules/\$(uname -r)/pkgbase; uname -r" >vm-packages.txt
+              ./test/vm-image/vm-boot sealed "pacman -Qq sigmaos sigmaos-dev 2>/dev/null | xargs pacman -Q; pacman -Qo /usr/lib/modules/\$(uname -r)/pkgbase; uname -r" >vm-packages.txt
               cat vm-packages.txt
             '
 
@@ -240,8 +240,8 @@ jobs:
         with:
           name: nightly-install-test-${{ matrix.channel }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            test-runs/*/omarchy-install-timing.json
-            test-runs/*/omarchy-install.log
+            test-runs/*/sigmaos-install-timing.json
+            test-runs/*/sigmaos-install.log
             test-runs/*/first-boot-systemd-analyze.txt
             test-runs/*/runs/**/*.png
             test-runs/*/runs/**/*.txt
@@ -287,7 +287,7 @@ jobs:
       RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-      BUCKET: omarchy-nightly
+      BUCKET: sigmaos-nightly
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

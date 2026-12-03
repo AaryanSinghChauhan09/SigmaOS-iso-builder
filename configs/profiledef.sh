@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
 
-iso_name="omarchy"
-[[ ${OMARCHY_OEM_INSTALL:-} == "1" ]] && iso_name="omarchy-oem"
-[[ -n ${OMARCHY_PRESET:-} ]] && iso_name="$iso_name-$OMARCHY_PRESET"
-iso_label="OMARCHY_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
-iso_publisher="Omarchy <https://omarchy.org>"
-iso_application="Omarchy Installer"
+iso_name="sigmaos"
+[[ ${SIGMAOS_OEM_INSTALL:-} == "1" ]] && iso_name="sigmaos-oem"
+[[ -n ${SIGMAOS_PRESET:-} ]] && iso_name="$iso_name-$SIGMAOS_PRESET"
+iso_label="SIGMAOS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
+iso_publisher="SigmaOS <https://sigmaos.org>"
+iso_application="SigmaOS Installer"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="arch"
 buildmodes=('iso')
-# build-iso.sh exports OMARCHY_ARCH into the mkarchiso environment. aarch64
+# build-iso.sh exports SIGMAOS_ARCH into the mkarchiso environment. aarch64
 # firmware is UEFI-only, so the BIOS syslinux boot mode is dropped there.
-arch="${OMARCHY_ARCH:-x86_64}"
+arch="${SIGMAOS_ARCH:-x86_64}"
 if [[ $arch == aarch64 ]]; then
   bootmodes=('uefi.grub')
 else
@@ -35,7 +35,7 @@ airootfs_image_tool_options=(
   '-comp' 'zstd'
   '-Xcompression-level' '19'
   '-b' '1M'
-  '-action' 'uncompressed@subpathname(var/cache/omarchy/mirror/offline)'
+  '-action' 'uncompressed@subpathname(var/cache/sigmaos/mirror/offline)'
 )
 bootstrap_tarball_compression=('zstd' '-c' '-T0' '--auto-threads=logical' '--long' '-19')
 file_permissions=(
@@ -46,16 +46,16 @@ file_permissions=(
   ["/root/configurator"]="0:0:755"
   ["/root/customize_airootfs.sh"]="0:0:755"
   ["/usr/local/bin/choose-mirror"]="0:0:755"
-  ["/usr/local/bin/omarchy-cidata-load"]="0:0:755"
-  ["/usr/local/bin/omarchy-wait-root-image-verify"]="0:0:755"
-  ["/usr/local/bin/omarchy-image-write"]="0:0:755"
-  ["/usr/local/bin/omarchy-iso-cleanup-disk"]="0:0:755"
-  ["/usr/local/bin/omarchy-release-install-target"]="0:0:755"
-  ["/usr/local/bin/omarchy-install-dashboard"]="0:0:755"
-  ["/usr/local/bin/omarchy-install-diagnose-media"]="0:0:755"
-  ["/usr/local/bin/omarchy-luks-calibrate"]="0:0:755"
-  ["/usr/local/bin/omarchy-iso-install"]="0:0:755"
-  ["/usr/local/bin/omarchy-upload-log"]="0:0:755"
-  ["/usr/local/sbin/omarchy-n1x-live-probe"]="0:0:755"
-  ["/var/cache/omarchy/mirror/offline/"]="0:0:775"
+  ["/usr/local/bin/sigmaos-cidata-load"]="0:0:755"
+  ["/usr/local/bin/sigmaos-wait-root-image-verify"]="0:0:755"
+  ["/usr/local/bin/sigmaos-image-write"]="0:0:755"
+  ["/usr/local/bin/sigmaos-iso-cleanup-disk"]="0:0:755"
+  ["/usr/local/bin/sigmaos-release-install-target"]="0:0:755"
+  ["/usr/local/bin/sigmaos-install-dashboard"]="0:0:755"
+  ["/usr/local/bin/sigmaos-install-diagnose-media"]="0:0:755"
+  ["/usr/local/bin/sigmaos-luks-calibrate"]="0:0:755"
+  ["/usr/local/bin/sigmaos-iso-install"]="0:0:755"
+  ["/usr/local/bin/sigmaos-upload-log"]="0:0:755"
+  ["/usr/local/sbin/sigmaos-n1x-live-probe"]="0:0:755"
+  ["/var/cache/sigmaos/mirror/offline/"]="0:0:775"
 )

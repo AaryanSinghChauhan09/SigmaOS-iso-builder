@@ -86,7 +86,7 @@ configure_archiso_aarch64_mkinitcpio() {
   # there.
   # Last, so it runs after base, which adds the init_functions it quiets
   # (builder/qualcomm/quiet-efivars-install).
-  filtered_hooks+=(omarchy_quiet_efivars)
+  filtered_hooks+=(sigmaos_quiet_efivars)
   printf -v replacement 'HOOKS=(%s)' "${filtered_hooks[*]}"
   sed -i "s|^HOOKS=.*$|$replacement|" "$config"
 

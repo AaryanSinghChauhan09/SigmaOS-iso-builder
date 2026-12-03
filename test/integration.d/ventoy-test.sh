@@ -12,18 +12,18 @@
 # whatever it loads. A Mac boots linux-t2, which grub.cfg picks from the
 # firmware's maker, so its initramfs needs the hook too.
 #
-# The stick comes from bin/omarchy-iso-test-ventoy-disk, which needs root
+# The stick comes from bin/sigmaos-iso-test-ventoy-disk, which needs root
 # for its loop device and mount: CI makes it on the runner before the test
-# container starts and passes it in as OMARCHY_INTEGRATION_VENTOY_DISK.
+# container starts and passes it in as SIGMAOS_INTEGRATION_VENTOY_DISK.
 # Ventoy boots this way only under UEFI here. The cidata drive gives root
 # SSH on the live system; the install it starts goes to /dev/vda, never the
 # stick.
 
-export OMARCHY_INTEGRATION_FIRMWARE=uefi
+export SIGMAOS_INTEGRATION_FIRMWARE=uefi
 
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 
-VENTOY_DISK="${OMARCHY_INTEGRATION_VENTOY_DISK:-$RUN_DIR/ventoy.img}"
+VENTOY_DISK="${SIGMAOS_INTEGRATION_VENTOY_DISK:-$RUN_DIR/ventoy.img}"
 # When the live root's PID 1 may start, in seconds after the kernel: the
 # 30 s wait put it past 30.
 MAX_INITRAMFS_SECONDS=15
@@ -55,7 +55,7 @@ boot_from_ventoy() {
     "${smbios[@]}"
 
   # Ventoy's list holds the one ISO, selected. r switches to GRUB2 mode;
-  # Enter boots, with no second menu (bin/omarchy-iso-test-ventoy-disk).
+  # Enter boots, with no second menu (bin/sigmaos-iso-test-ventoy-disk).
   check "Ventoy lists the ISO ($mode)" wait_for_screen "ventoy.net" 120
   if [[ $mode == grub2 ]]; then
     press r
@@ -94,18 +94,18 @@ boot_from_ventoy() {
   stop_vm
 }
 
-[[ -f $SSH_KEY ]] || ssh-keygen -t ed25519 -N "" -q -C "omarchy-integration" -f "$SSH_KEY"
+[[ -f $SSH_KEY ]] || ssh-keygen -t ed25519 -N "" -q -C "sigmaos-integration" -f "$SSH_KEY"
 detect_packages
 build_cidata
 
 if [[ ! -f $VENTOY_DISK ]]; then
   log "Making a Ventoy stick with ${ISO##*/}"
-  "$ROOT/bin/omarchy-iso-test-ventoy-disk" "$ISO" "$VENTOY_DISK"
+  "$ROOT/bin/sigmaos-iso-test-ventoy-disk" "$ISO" "$VENTOY_DISK"
 fi
 
 boot_from_ventoy normal
 boot_from_ventoy grub2
 boot_from_ventoy mac
 # A stick made here holds a copy of the ISO; one passed in is the caller's.
-[[ -n ${OMARCHY_INTEGRATION_VENTOY_DISK:-} ]] || rm -f "$VENTOY_DISK"
+[[ -n ${SIGMAOS_INTEGRATION_VENTOY_DISK:-} ]] || rm -f "$VENTOY_DISK"
 finish
