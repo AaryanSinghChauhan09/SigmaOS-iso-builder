@@ -81,7 +81,7 @@ screens "" "archiso login:"
 offline_install
 ((installed != 0)) || fail "an offline install passed without the installed system reaching a login"
 
-screens "Rebooting" "" "Arch Linux 6.17 (tty3)" "omarchy-test login:"
+screens "Rebooting" "" "SigmaOS 6.17 (tty3)" "omarchy-test login:"
 offline_install
 ((installed == 0)) || fail "an offline install that reached its login failed: $(cat "$work/err")"
 grep -qx "success-first-boot-no-network" "$work/captured" ||

@@ -57,7 +57,7 @@ initrd="$work/initramfs.img"
 
 # Each tree is a section of its own. ukify writes every section's header into
 # the room the stub leaves before its first section and stops with "Not enough
-# header space" once it is full. Arch Linux ARM's systemd 262 aa64 stub has
+# header space" once it is full. SigmaOS ARM's systemd 262 aa64 stub has
 # room for about 119 trees beside .linux, .initrd, .hwids, .osrel, .uname and
 # .sbat, so the UKI is built on systemd-stub-omarchy's, the same release with
 # room for 1024. At about 190 KB a tree, the size limit below is the one that

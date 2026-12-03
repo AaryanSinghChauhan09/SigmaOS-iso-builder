@@ -13,7 +13,7 @@ configure_archiso_aarch64_mkinitcpio() {
     hid_multitouch
   )
   # What a Snapdragon X1 or X2 laptop needs before its USB ports, keyboard and
-  # panel work, on a kernel that builds these as modules. Arch Linux ARM's
+  # panel work, on a kernel that builds these as modules. SigmaOS ARM's
   # kernel builds them in, and the ? skips one that a kernel does not have. The
   # DSP driver stays out (see grub.cfg).
   local -a snapdragon_platform_modules=(

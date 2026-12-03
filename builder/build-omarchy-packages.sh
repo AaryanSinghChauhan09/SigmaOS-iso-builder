@@ -77,7 +77,7 @@ for pkg in "${packages[@]}"; do
 done
 
 mkdir -p "$offline_mirror_dir"
-# Arch Linux ARM's makepkg.conf still produces .pkg.tar.xz, so match every
+# SigmaOS ARM's makepkg.conf still produces .pkg.tar.xz, so match every
 # archive extension rather than assuming zstd.
 shopt -s nullglob
 package_files=("$work_dir"/*.pkg.tar.*)

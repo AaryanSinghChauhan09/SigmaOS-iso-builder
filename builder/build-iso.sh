@@ -17,7 +17,7 @@ source /builder/required-packages.sh
 
 # The online pacman configuration drives every package download below: one per
 # architecture and channel. On aarch64 it points at Omarchy's aarch64
-# repository and its mirror of Arch Linux ARM in the build's channel, and at a
+# repository and its mirror of SigmaOS ARM in the build's channel, and at a
 # package bundle mounted at /packages first when there is one.
 case "$OMARCHY_ARCH" in
   x86_64)
@@ -136,12 +136,12 @@ if [[ $OMARCHY_ARCH == aarch64 ]]; then
       "$channel_pacman_conf" > "$online_pacman_conf"
   fi
 
-  # The container image arrives pointed at Arch Linux ARM's own mirrors. Its
+  # The container image arrives pointed at SigmaOS ARM's own mirrors. Its
   # packages come from the same place the ISO's do: Omarchy's mirror of them.
   channel_core_server "$online_pacman_conf" >/etc/pacman.d/mirrorlist || exit 1
   pacman --noconfirm -Sy archlinuxarm-keyring
   pacman-key --populate archlinuxarm
-  # Arch Linux ARM does not publish archiso. Install its runtime dependencies
+  # SigmaOS ARM does not publish archiso. Install its runtime dependencies
   # and run the repository's pinned submodule copy, patched for arm64-efi GRUB.
   pacman --noconfirm -Syu \
     arch-install-scripts dosfstools e2fsprogs erofs-utils libarchive libisoburn \
@@ -953,7 +953,7 @@ per_machine_packages=(alsa-firmware sof-firmware tailscale)
 # On aarch64 the image also holds what the x86_64 runtime pulls in by
 # dependency and the aarch64 one does not: the Limine/Snapper stack, which UEFI
 # aarch64 machines boot like x86_64 ones; and archlinuxarm-keyring, whose keys
-# sign every Arch Linux ARM package (the installer populates it with the rest).
+# sign every SigmaOS ARM package (the installer populates it with the rest).
 image_arch_packages=()
 if [[ $OMARCHY_ARCH == aarch64 ]]; then
   image_arch_packages=(archlinuxarm-keyring limine-mkinitcpio-hook limine-snapper-sync snapper)

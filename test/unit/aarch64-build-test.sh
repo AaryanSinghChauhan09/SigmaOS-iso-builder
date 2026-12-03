@@ -60,8 +60,8 @@ grep -Fq 'boot_splash_kernel_options="quiet loglevel=3 ' "$ROOT/builder/build-is
 grep -Fq 'plymouth.enable=0 console=tty0' "$ROOT/builder/build-iso.sh" && fail "aarch64 live boot still turns Plymouth off"
 grep -Fq '"$mkarchiso_command" -v -w' "$ROOT/builder/build-iso.sh" || fail "builder does not use the patched mkarchiso on aarch64"
 # pacman takes the first repository carrying a name: the platform bundle, then
-# Omarchy's aarch64 repo, then Arch Linux ARM. Each channel's config is edge's
-# with that channel's [omarchy] repo and Arch Linux ARM mirror, as x86_64's
+# Omarchy's aarch64 repo, then SigmaOS ARM. Each channel's config is edge's
+# with that channel's [omarchy] repo and SigmaOS ARM mirror, as x86_64's
 # pacman-online-<channel>.conf are.
 for channel in stable rc edge; do
   conf=$ROOT/configs/pacman-online-aarch64-$channel.conf
@@ -183,10 +183,10 @@ grep -Fq 'archlinuxarm-keyring limine limine-mkinitcpio-hook limine-snapper-sync
 grep -Fq '"${base_pkg_lists[@]}" "${platform_lists[@]}"' "$ROOT/builder/build-iso.sh" \
   || fail "the offline mirror does not carry every platform's own packages"
 # What the ISO ships is looked up in the same repositories the mirror was
-# downloaded from: on aarch64 that is the bundle and Arch Linux ARM, which the
+# downloaded from: on aarch64 that is the bundle and SigmaOS ARM, which the
 # x86_64 config does not name. The builder's own lookup, run against the
 # aarch64 config's repositories synced, one package in the bundle and one in
-# Arch Linux ARM's own repository.
+# SigmaOS ARM's own repository.
 sync_db() { # repository, and the package it holds, if any
   mkdir -p "$fixture/offlinedb/sync" "$fixture/repo-$1"
   if [[ -n ${2:-} ]]; then
@@ -245,7 +245,7 @@ echo damaged >>"$shipped_mirror/archlinuxarm-keyring-20240419-1-any.pkg.tar.xz.s
 # --- one image for every board ------------------------------------------------
 # linux-omarchy and nothing else, and nothing that asks which board the image
 # is for.
-[[ ! -e $ROOT/builder/linux-aarch64-live.sh ]] || fail "the build still carries Arch Linux ARM's kernel as a live kernel"
+[[ ! -e $ROOT/builder/linux-aarch64-live.sh ]] || fail "the build still carries SigmaOS ARM's kernel as a live kernel"
 grep -Fq "ERROR: aarch64 builds boot linux-omarchy" "$ROOT/builder/build-iso.sh" || fail "an aarch64 build accepts another kernel"
 grep -Fq -- '--dev-ssh is only for aarch64 images' "$ROOT/builder/build-iso.sh" \
   || fail "a dev key would reach an x86_64 image"
@@ -331,16 +331,16 @@ grep -Fq 'hw_platform=/tmp/omarchy-pkglists/usr/bin/omarchy-hw-platform' "$ROOT/
   || fail "a build from published packages reads the detector through its link"
 
 # --- package sources ---------------------------------------------------------------
-# Arch Linux ARM's packages come from Omarchy's own mirror of them: for the
+# SigmaOS ARM's packages come from Omarchy's own mirror of them: for the
 # offline mirror, for the build container, and for the installed system.
 servers=$(cat "$ROOT"/configs/pacman-online-aarch64-*.conf | grep -E '^Server' | grep -v 'file:///packages' | sort -u)
 grep -vq 'omarchy\.org/' <<<"$servers" && fail "an aarch64 build downloads from outside Omarchy: $(grep -v 'omarchy\.org/' <<<"$servers")"
-grep -Fq 'Server = https://arm-mirror.omarchy.org/$arch/$repo' <<<"$servers" || fail "aarch64 builds do not use Omarchy's Arch Linux ARM mirror"
+grep -Fq 'Server = https://arm-mirror.omarchy.org/$arch/$repo' <<<"$servers" || fail "aarch64 builds do not use Omarchy's SigmaOS ARM mirror"
 grep -Fq '>/etc/pacman.d/mirrorlist' "$ROOT/builder/build-iso.sh" || fail "the build container keeps the mirror its image came with"
 grep -Fq '{"url": "https://arm-mirror.omarchy.org/$arch/$repo"}' "$ROOT/configs/airootfs/root/configurator" \
   || fail "an installed aarch64 system is not pointed at Omarchy's mirror"
 if grep -rn 'mirror\.archlinuxarm\.org' "$ROOT/bin" "$ROOT/builder" "$ROOT/configs" >/dev/null; then
-  fail "something still names Arch Linux ARM's own mirror"
+  fail "something still names SigmaOS ARM's own mirror"
 fi
 
 # --- recovery entry --------------------------------------------------------------

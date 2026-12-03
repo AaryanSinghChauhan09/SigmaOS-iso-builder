@@ -4,7 +4,7 @@
 # names are swapped for the platform kernel, and packages that only exist for
 # x86 are dropped with an explicit log line. The list is deliberately closed:
 # anything not named here that is missing from the bundle, Omarchy's edge
-# aarch64 repository or Arch Linux ARM still fails the build when pacman
+# aarch64 repository or SigmaOS ARM still fails the build when pacman
 # cannot resolve it.
 filter_aarch64_packages() {
   local kernel=$1
@@ -24,7 +24,7 @@ filter_aarch64_packages() {
         printf '%s\n' "$kernel-headers"
         ;;
       nvim)
-        # Arch Linux ARM still ships Neovim under its previous name.
+        # SigmaOS ARM still ships Neovim under its previous name.
         echo "aarch64: replacing $package with neovim" >&2
         printf '%s\n' neovim
         ;;
