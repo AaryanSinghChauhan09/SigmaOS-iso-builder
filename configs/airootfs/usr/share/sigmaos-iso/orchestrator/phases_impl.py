@@ -2434,7 +2434,10 @@ def _run_target_setup_command(ctx: InstallContext, cmd: list[str], *, user: str 
     env_extras = [
         "OMARCHY_PATH=/usr/share/omarchy",
         "OMARCHY_INSTALL=/usr/share/omarchy/install",
+        "SIGMAOS_PATH=/usr/share/omarchy",
+        "SIGMAOS_INSTALL=/usr/share/omarchy/install",
         f"SIGMAOS_INSTALL_USER={ctx.username}",
+        f"OMARCHY_INSTALL_USER={ctx.username}",
         f"SIGMAOS_START_TIME={omarchy_start_time}",
         f"SIGMAOS_START_EPOCH={omarchy_start_epoch}",
         f"SIGMAOS_MIRROR={mirror_channel}",

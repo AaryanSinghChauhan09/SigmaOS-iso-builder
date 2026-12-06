@@ -134,8 +134,8 @@ touch "$log_file"
 # package-driven bar rather than the missing-signal fallback.
 printf '%s\n' "$PREVIEW_PACKAGES" >"$preview_dir/expected-packages"
 
-OMARCHY_UI_AUTO_REBOOT=no \
-  OMARCHY_EXPECTED_PACKAGES_FILE="$preview_dir/expected-packages" \
+SIGMAOS_UI_AUTO_REBOOT=no \
+  SIGMAOS_EXPECTED_PACKAGES_FILE="$preview_dir/expected-packages" \
   PREVIEW_PACKAGES="$PREVIEW_PACKAGES" \
   "$dashboard" "$log_file" "$state_file" -- \
   "$0" --simulate-install "$state_file"

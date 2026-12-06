@@ -30,7 +30,7 @@
 
 set -euo pipefail
 
-key_file=${OMARCHY_N1X_DEV_SSH_KEYS:-/usr/local/share/omarchy-n1x-dev-ssh/authorized_keys}
+key_file=${SIGMAOS_N1X_DEV_SSH_KEYS:-${OMARCHY_N1X_DEV_SSH_KEYS:-/usr/local/share/omarchy-n1x-dev-ssh/authorized_keys}}
 
 target=""
 case ${1:-} in

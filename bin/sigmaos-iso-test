@@ -844,16 +844,16 @@ select_keyboard() {
   local label="$1" index direction="down"
   # gum choose uses arrows, not a searchable text field. Read the same ordered
   # choices the ISO vendors from the runtime rather than hard-code row numbers.
-  index=$(OMARCHY_TEST_KEYBOARD="$label" python - <<'PYTHON'
+  index=$(SIGMAOS_TEST_KEYBOARD="$label" python - <<'PYTHON'
 import os, re
 from pathlib import Path
 source = Path(os.environ.get("OMARCHY_PATH", "")) / "install/provisioning/setup-form.sh"
 if not source.is_file():
     raise SystemExit("Set OMARCHY_PATH to the source tree used to build this ISO")
 text = source.read_text()
-rows = re.search(r"OMARCHY_KEYBOARD_LAYOUTS=\$'(.*?)'\n", text, re.S).group(1).splitlines()
+rows = re.search(r"(?:SIGMAOS|OMARCHY)_KEYBOARD_LAYOUTS=\$'(.*?)'\n", text, re.S).group(1).splitlines()
 labels = [row.split("|")[0] for row in rows]
-label = os.environ["OMARCHY_TEST_KEYBOARD"]
+label = os.environ["SIGMAOS_TEST_KEYBOARD"]
 if label not in labels:
     raise SystemExit(f"Keyboard choice is absent from the ISO source: {label}")
 print(labels.index(label) - labels.index("English (US)"))
