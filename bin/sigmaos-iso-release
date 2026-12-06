@@ -103,6 +103,32 @@ if [[ -z $iso_sha ]] || ! printf '%s  %s\n' "$iso_sha" "${release_iso##*/}" >"$r
 fi
 echo -e "\e[32mSHA256 for $ISO_REF ISO: $iso_sha\e[0m"
 
+# Record the exact package bytes the ISO was built from so the release can be
+# rebuilt bit-for-bit: the offline mirror cache holds every package the airootfs
+# consumed. The snapshot lists each file's sha256; archive it next to the ISO.
+mirror_snapshot=""
+if [[ -n ${SIGMAOS_MIRROR:-} ]]; then
+  for candidate in \
+    "$HOME/.cache/sigmaos/iso_${SIGMAOS_MIRROR}_${ARCH}/airootfs/var/cache/sigmaos/mirror/offline" \
+    "$HOME/.cache/sigmaos/iso_${SIGMAOS_MIRROR}/airootfs/var/cache/sigmaos/mirror/offline"; do
+    [[ -d $candidate ]] && { mirror_snapshot="$candidate"; break; }
+  done
+fi
+if [[ -z $mirror_snapshot ]]; then
+  # SIGMAOS_MIRROR is not exported to the release shell; fall back to the most
+  # recently written offline mirror cache for this architecture.
+  mirror_snapshot=$(find "$HOME/.cache/sigmaos" -maxdepth 5 -type d \
+    -path "*/var/cache/sigmaos/mirror/offline" -printf '%T@ %p\n' 2>/dev/null \
+    | sort -rn | head -n1 | cut -d' ' -f2- || true)
+fi
+if [[ -n $mirror_snapshot ]]; then
+  snapshot_out="$release_iso.mirror-snapshot.txt"
+  (cd "$mirror_snapshot" && find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$snapshot_out"
+  echo -e "\e[32mMirror snapshot: $snapshot_out ($(wc -l <"$snapshot_out") files)\e[0m"
+else
+  echo -e "\e[33mNo offline mirror cache found; skipping mirror snapshot\e[0m" >&2
+fi
+
 omarchy-iso-upload "$release_iso"
 
 # The whole point of a release is handing someone this pair.
