@@ -1,4 +1,4 @@
-# AGENTS.md — SigmaOS-omarchy-iso
+# AGENTS.md — SigmaOS-iso-builder
 
 Machine-readable rules for AI agents working in this repository.
 

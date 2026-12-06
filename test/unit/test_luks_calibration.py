@@ -220,14 +220,14 @@ class ArchinstallBoundary(unittest.TestCase):
                 stop.assert_called_once()
                 self.assertIs(real.run, runner)
                 # The format is given a volume key, which the handler keeps for its open.
-                self.assertEqual(format_command.call_args.args, (COMMAND, handler.omarchy_volume_key))
-                self.assertEqual(list(directory.iterdir()), [handler.omarchy_volume_key])
-                handler.omarchy_volume_key.unlink()
+                self.assertEqual(format_command.call_args.args, (COMMAND, handler.sigmaos_volume_key))
+                self.assertEqual(list(directory.iterdir()), [handler.sigmaos_volume_key])
+                handler.sigmaos_volume_key.unlink()
                 runner.side_effect=RuntimeError('format failed')
                 failed=Luks2()
                 with self.assertRaises(RuntimeError): wrapped(failed)
                 self.assertIs(real.run, runner)
-                self.assertFalse(hasattr(failed, 'omarchy_volume_key'))
+                self.assertFalse(hasattr(failed, 'sigmaos_volume_key'))
                 self.assertEqual(list(directory.iterdir()), [], 'a failed format leaves its volume key behind')
 
     def unlock(self, handler, runner):
@@ -248,9 +248,9 @@ class ArchinstallBoundary(unittest.TestCase):
 
     def test_the_open_after_a_format_uses_its_volume_key_and_removes_it(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        key = directory / 'omarchy-volume-key-x'
+        key = directory / 'sigmaos-volume-key-x'
         key.write_bytes(bytes(64))
-        handler = self.handler(omarchy_volume_key=key)
+        handler = self.handler(sigmaos_volume_key=key)
         seen = {}
         def runner(command, input_data=None):
             seen.update(command=command, input_data=input_data, key_there=key.exists())
@@ -262,7 +262,7 @@ class ArchinstallBoundary(unittest.TestCase):
         self.assertIsNone(seen['input_data'], 'no passphrase, so no key derivation')
         self.assertTrue(seen['key_there'])
         self.assertFalse(key.exists())
-        self.assertIsNone(handler.omarchy_volume_key)
+        self.assertIsNone(handler.sigmaos_volume_key)
 
     def test_an_open_with_no_format_before_it_uses_the_passphrase(self):
         handler = self.handler()
@@ -277,12 +277,12 @@ class ArchinstallBoundary(unittest.TestCase):
 
     def test_a_failed_open_still_removes_the_volume_key(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        key = directory / 'omarchy-volume-key-x'
+        key = directory / 'sigmaos-volume-key-x'
         key.write_bytes(bytes(64))
         def runner(command, input_data=None):
             raise subprocess.CalledProcessError(1, command, output=b'no')
         with self.assertRaises(RuntimeError):
-            self.unlock(self.handler(omarchy_volume_key=key), runner)
+            self.unlock(self.handler(sigmaos_volume_key=key), runner)
         self.assertFalse(key.exists())
 
 
@@ -304,7 +304,7 @@ class VolumeKey(unittest.TestCase):
             self.assertEqual(luks.format_command(COMMAND), COMMAND)
 
     def test_the_free_space_format_passes_its_key_file_on(self):
-        with mock.patch.object(luks.sys, 'argv', ['omarchy-luks-calibrate', 'format', '/dev/vda3', '/run/key']), \
+        with mock.patch.object(luks.sys, 'argv', ['sigmaos-luks-calibrate', 'format', '/dev/vda3', '/run/key']), \
                 mock.patch.object(luks, 'stop_calibration'), \
                 mock.patch.object(luks, 'STATE', Path('/nonexistent/result.json')), \
                 mock.patch.object(luks.os, 'execvp') as execvp:
@@ -365,7 +365,7 @@ class SectorSize(unittest.TestCase):
 
     def test_free_space_format_names_the_device_after_luksformat(self):
         device = self.device(64 * 1024 * 1024)
-        with mock.patch.object(luks.sys, 'argv', ['omarchy-luks-calibrate', 'format', device]), \
+        with mock.patch.object(luks.sys, 'argv', ['sigmaos-luks-calibrate', 'format', device]), \
                 mock.patch.object(luks, 'stop_calibration'), \
                 mock.patch.object(luks.os, 'execvp') as execvp:
             luks.main()

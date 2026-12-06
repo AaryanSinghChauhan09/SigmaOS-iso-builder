@@ -4,7 +4,7 @@
 # which loads from the real root, so the initramfs's efivarfs mount fails and
 # prints "fsopen() failed: Operation not supported" on every live boot. The
 # live root mounts efivarfs again once the driver is there. Quiet that one
-# mount in the image's copy of init_functions, as an installed Omarchy does
+# mount in the image's copy of init_functions, as an installed SigmaOS does
 # with its own sigmaos-quiet-efivars hook.
 
 build() {

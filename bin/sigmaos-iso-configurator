@@ -3,10 +3,10 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-if [[ -z "${OMARCHY_PATH:-}" ]]; then
-  for candidate in "$repo_root/../omarchy-installer" "$repo_root/../omarchy" /usr/share/omarchy; do
+if [[ -z "${SIGMAOS_PATH:-}" ]]; then
+  for candidate in "$repo_root/../SigmaOS-userland" "$repo_root/../sigmaos-userland" "$repo_root/../SigmaOS-installer" /usr/share/sigmaos; do
     if [[ -f "$candidate/logo.txt" ]]; then
-      export OMARCHY_PATH="$candidate"
+      export SIGMAOS_PATH="$candidate"
       break
     fi
   done

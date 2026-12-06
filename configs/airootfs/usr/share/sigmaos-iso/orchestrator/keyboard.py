@@ -2,11 +2,11 @@
 
 archinstall's set_keyboard_language boots the installed system in a
 systemd-nspawn container just to run localectl. systemd-firstboot --root
-produces the part of that output Omarchy actually consumes — KEYMAP for the
-console plus the XKB* settings in vconsole.conf that omarchy's
+produces the part of that output SigmaOS actually consumes — KEYMAP for the
+console plus the XKB* settings in vconsole.conf that sigmaos's
 detect-keyboard-layout.sh copies into Hyprland's kb_layout — without booting
 anything. The Xorg 00-keyboard.conf that localectl also writes is not
-generated: nothing on an Omarchy system reads it.
+generated: nothing on an SigmaOS system reads it.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ def configure_keyboard(target: Path, language: str, input_method: str | None = N
         language = "us"
 
     # Input engines are separate from real console keymaps. The shared picker
-    # uses US for Chinese/Korean and carries its preference in omarchy_install.
+    # uses US for Chinese/Korean and carries its preference in sigmaos_install.
     if input_method is None:
         input_method = "mozc" if language == "jp106" else "none"
 
@@ -61,7 +61,7 @@ def configure_keyboard(target: Path, language: str, input_method: str | None = N
     if font:
         vconsole_path.write_text(vconsole_path.read_text() + font + "\n")
 
-    preference = target / "etc/omarchy/input-method"
+    preference = target / "etc/sigmaos/input-method"
     preference.parent.mkdir(parents=True, exist_ok=True)
     preference.write_text(f"INPUT_METHOD={input_method}\nXKB_LAYOUT={xkb_layout}\n")
 

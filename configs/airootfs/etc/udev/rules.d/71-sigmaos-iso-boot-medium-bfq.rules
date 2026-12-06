@@ -2,7 +2,7 @@
 #
 # The live system pages its airootfs in lazily from the boot medium (copytoram
 # is pinned off because the root image is streamed from the same medium), and
-# omarchy-root-image-verify.service hashes that multi-GB image from boot with
+# sigmaos-root-image-verify.service hashes that multi-GB image from boot with
 # IOSchedulingClass=idle. Only BFQ implements I/O priority classes; under the
 # default mq-deadline the hash's sequential reads compete as equals with every
 # squashfs page-in, and on a USB 2.0 stick the boot crawls for the two minutes

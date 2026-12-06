@@ -17,11 +17,11 @@ sys.modules.setdefault(
 from orchestrator import phases_impl  # noqa: E402
 
 T2 = "7.2.11-arch1-Watanare-T2-1-t2"
-OMARCHY = "7.2.15-1-omarchy"
+SIGMAOS = "7.2.15-1-sigmaos"
 # Which modules each kernel ships, as modinfo would answer.
 SHIPPED = {
     T2: {"t2bce_vhci", "usbhid", "hid_apple"},
-    OMARCHY: {"usbhid", "hid_apple"},
+    SIGMAOS: {"usbhid", "hid_apple"},
 }
 
 
@@ -30,7 +30,7 @@ class InitramfsModuleDropInTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.target = Path(tmp.name)
-        for release, pkgbase in ((T2, "linux-t2"), (OMARCHY, "linux-omarchy")):
+        for release, pkgbase in ((T2, "linux-t2"), (SIGMAOS, "linux-sigmaos")):
             directory = self.target / "usr/lib/modules" / release
             directory.mkdir(parents=True)
             (directory / "pkgbase").write_text(pkgbase + "\n")
@@ -86,10 +86,10 @@ class InitramfsModuleDropInTest(unittest.TestCase):
 
     def test_kernel_without_the_module_leaves_it_out(self):
         drop_in = self.write_drop_in()
-        self.assertEqual(self.modules_for(drop_in, OMARCHY), ["usbhid", "hid_apple"])
+        self.assertEqual(self.modules_for(drop_in, SIGMAOS), ["usbhid", "hid_apple"])
 
     def test_no_drop_in_when_every_kernel_has_every_module(self):
-        everything = {T2: SHIPPED[T2], OMARCHY: SHIPPED[T2]}
+        everything = {T2: SHIPPED[T2], SIGMAOS: SHIPPED[T2]}
         with mock.patch.dict(SHIPPED, everything):
             drop_in = self.write_drop_in()
         self.assertFalse(drop_in.exists())

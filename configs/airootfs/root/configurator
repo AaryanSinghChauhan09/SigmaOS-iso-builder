@@ -1,13 +1,13 @@
 #!/bin/bash
 
-# On the live ISO, .automated_script.sh exports OMARCHY_PATH and the package
+# On the live ISO, .automated_script.sh exports SIGMAOS_PATH and the package
 # targets before running us. The defaults keep bin/sigmaos-iso-configurator
 # dry runs working outside the ISO.
-OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
-SIGMAOS_RUNTIME_PACKAGE="${SIGMAOS_RUNTIME_PACKAGE:-omarchy}"
-SIGMAOS_SETTINGS_PACKAGE="${SIGMAOS_SETTINGS_PACKAGE:-omarchy-settings}"
+SIGMAOS_PATH="${SIGMAOS_PATH:-/usr/share/sigmaos}"
+SIGMAOS_RUNTIME_PACKAGE="${SIGMAOS_RUNTIME_PACKAGE:-sigmaos}"
+SIGMAOS_SETTINGS_PACKAGE="${SIGMAOS_SETTINGS_PACKAGE:-sigmaos-settings}"
 
-LOGO_PATH="$OMARCHY_PATH/logo.txt"
+LOGO_PATH="$SIGMAOS_PATH/logo.txt"
 
 # The setup form — keyboard, timezone, and account questions, the hostname made
 # from the account and the machine, and the rules the answers are checked
@@ -15,10 +15,10 @@ LOGO_PATH="$OMARCHY_PATH/logo.txt"
 # deferred install. build-iso.sh vendors it out of
 # the runtime package this ISO bundles, so the two can never offer different
 # layouts or accept different usernames. On the ISO that vendored copy is what
-# loads; a dry run outside the ISO falls back to the omarchy checkout
-# bin/sigmaos-iso-configurator already points OMARCHY_PATH at.
+# loads; a dry run outside the ISO falls back to the sigmaos checkout
+# bin/sigmaos-iso-configurator already points SIGMAOS_PATH at.
 SETUP_FORM="${SETUP_FORM:-/usr/share/sigmaos-iso/setup-form.sh}"
-[[ -r $SETUP_FORM ]] || SETUP_FORM="$OMARCHY_PATH/install/provisioning/setup-form.sh"
+[[ -r $SETUP_FORM ]] || SETUP_FORM="$SIGMAOS_PATH/install/provisioning/setup-form.sh"
 if [[ ! -r $SETUP_FORM ]]; then
   echo "ERROR: shared setup form not found at $SETUP_FORM" >&2
   exit 1
@@ -120,7 +120,7 @@ draw_screen() {
 
 # Vertically-centered welcome shown once before the keyboard step — the same
 # frame the deferred-provisioning first boot opens on, so install and first boot
-# bookend the setup identically. Logo, the Omarchy tagline, and a single button,
+# bookend the setup identically. Logo, the SigmaOS tagline, and a single button,
 # centered like the boot logo. No animation.
 greeter() {
   local rows logo_h content_h top cols logo_row tagline_row hint_row
@@ -249,11 +249,11 @@ notice() {
 
 # STEP 0: LANGUAGE
 #
-# Every Omarchy language is offered. One with a catalog here also switches the
+# Every SigmaOS language is offered. One with a catalog here also switches the
 # installer; the rest, in scripts the console font cannot draw, are listed by
 # their English name and only set the installed system's language.
 
-LANGUAGES_JSON="${LANGUAGES_JSON:-$OMARCHY_PATH/default/i18n/locales.json}"
+LANGUAGES_JSON="${LANGUAGES_JSON:-$SIGMAOS_PATH/default/i18n/locales.json}"
 
 # A preset ISO (--preset) answers any of the language, the keyboard (a label
 # of the setup form's list) and the timezone, and does not ask for those.
@@ -278,7 +278,7 @@ language_default() {
 }
 
 set_form_language() {
-  # The form's text comes from Omarchy's catalogs, which have every language;
+  # The form's text comes from SigmaOS's catalogs, which have every language;
   # on a console that cannot draw this one it stays English like the rest.
   SIGMAOS_FORM_LANGUAGE=$language
   i18n_translated "$language" || SIGMAOS_FORM_LANGUAGE=en
@@ -361,11 +361,11 @@ keyboard_form() {
     step "$(t user.intro)"
     if ! i18n_translated "$language"; then
       # English on purpose: there is no catalog for this language to say it in.
-      say --foreground 8 "The installer stays in English. Omarchy will be in $(language_label "$language") once installed."
+      say --foreground 8 "The installer stays in English. SigmaOS will be in $(language_label "$language") once installed."
       echo
     fi
 
-    omarchy_prompt_keyboard && status=0 || status=$?
+    sigmaos_prompt_keyboard && status=0 || status=$?
     ((status == 0)) && break
 
     # Esc means "back", to the language picker, which can arm deferred provisioning.
@@ -390,8 +390,8 @@ keyboard_form() {
   # layout it will be entered with at boot, and with the Han forms of a
   # language picked again on the way back (Chinese, then Japanese).
   if [[ ${SIGMAOS_KMSCON:-} == 1 ]] &&
-    [[ $(omarchy_keymap_xkb "$keyboard") != "${SIGMAOS_KMSCON_XKB:-}" ||
-      $(omarchy_kmscon_face "$language") != "${SIGMAOS_KMSCON_FACE:-}" ]]; then
+    [[ $(sigmaos_keymap_xkb "$keyboard") != "${SIGMAOS_KMSCON_XKB:-}" ||
+      $(sigmaos_kmscon_face "$language") != "${SIGMAOS_KMSCON_FACE:-}" ]]; then
     switch_to_kmscon user
   fi
 }
@@ -407,7 +407,7 @@ KMSCON_RESUME=${KMSCON_RESUME:-/run/sigmaos-iso/kmscon-resume}
 KMSCON_SWITCH=75
 # The runtime's launcher, for the layout and font kmscon would start with.
 KMSCON_LIB="${KMSCON_LIB:-/usr/share/sigmaos-iso/kmscon.sh}"
-[[ -r $KMSCON_LIB ]] || KMSCON_LIB="$OMARCHY_PATH/install/provisioning/kmscon.sh"
+[[ -r $KMSCON_LIB ]] || KMSCON_LIB="$SIGMAOS_PATH/install/provisioning/kmscon.sh"
 # shellcheck disable=SC1090
 source "$KMSCON_LIB"
 
@@ -448,15 +448,15 @@ user_form() {
   if [[ -n $preset_timezone ]]; then
     timezone=$preset_timezone
   else
-    omarchy_prompt_timezone || return $?
+    sigmaos_prompt_timezone || return $?
   fi
-  omarchy_prompt_username || return $?
-  omarchy_prompt_password || return $?
+  sigmaos_prompt_username || return $?
+  sigmaos_prompt_password || return $?
 
   # Hash the password with SHA-512 crypt ($6$), which is what openssl passwd offers
   password_hash=$(printf '%s' "$password" | openssl passwd -6 -stdin)
 
-  omarchy_generate_hostname
+  sigmaos_generate_hostname
 }
 
 # Returns 0 on confirmed account details, or as soon as the keyboard screen
@@ -582,7 +582,7 @@ detect_bitlocker() {
 
 # The firmware files the device tree names that the live system lacks, less
 # those a maker's package in the offline mirror installs: a package providing
-# qcom-firmware-<folder>, by the folder-to-name mapping Omarchy's
+# qcom-firmware-<folder>, by the folder-to-name mapping SigmaOS's
 # install/hardware/qualcomm/oem-firmware.sh uses to install it.
 qualcomm_firmware_uncovered() {
   local db=/var/cache/sigmaos/mirror/offline/offline.db.tar.gz file folder name
@@ -681,23 +681,23 @@ to_gb() {
 
 # The ISO build records its architecture and, on aarch64, the kernel the image
 # boots and installs (see build-iso.sh). One aarch64 image serves every board.
-iso_arch=$(cat /root/omarchy_arch 2>/dev/null || uname -m)
-if [[ $iso_arch == aarch64 && ! -s /root/omarchy_kernel ]]; then
+iso_arch=$(cat /root/sigmaos_arch 2>/dev/null || uname -m)
+if [[ $iso_arch == aarch64 && ! -s /root/sigmaos_kernel ]]; then
   echo "Error: this aarch64 ISO does not record the kernel it was built with" >&2
   exit 1
 fi
 
 # T2 Macs need their own kernel for keyboard/wifi drivers. aarch64 images are
-# built for one platform kernel (linux-omarchy today), recorded by the
+# built for one platform kernel (linux-sigmaos today), recorded by the
 # build, and nothing else boots.
-iso_kernel=$(cat /root/omarchy_kernel 2>/dev/null || true)
+iso_kernel=$(cat /root/sigmaos_kernel 2>/dev/null || true)
 detect_kernel() {
   if [[ $iso_arch == aarch64 ]]; then
     echo "$iso_kernel"
   elif lspci -nn 2>/dev/null | grep -q "106b:180[12]"; then
     echo "linux-t2"
   else
-    echo "linux-omarchy"
+    echo "linux-sigmaos"
   fi
 }
 
@@ -727,7 +727,7 @@ disk_abort_hook() {
   umount -R /mnt 2>/dev/null || true
   umount /mnt/btrfs-root 2>/dev/null || true
   rmdir /mnt/btrfs-root 2>/dev/null || true
-  cryptsetup close omarchy_root 2>/dev/null || true
+  cryptsetup close sigmaos_root 2>/dev/null || true
   rollback_created_parts "$disk"
   abort "$1"
 }
@@ -789,7 +789,7 @@ print_dry_run_files() {
   rm -f user_configuration.json user_credentials.json user_encrypt_installation.txt
 }
 
-# Shared error screen for every "can't fit Omarchy here" outcome of the
+# Shared error screen for every "can't fit SigmaOS here" outcome of the
 # partition install. Offers the partition tool as the meaningful second
 # action so users have a way to actually fix the situation.
 not_enough_space() {
@@ -823,12 +823,12 @@ run_partition_decide() {
     return 1
   fi
 
-  # Omarchy always creates its own dedicated ESP in free space and never
+  # SigmaOS always creates its own dedicated ESP in free space and never
   # adopts an existing (Windows) ESP. Sharing the Windows ESP is fragile:
   # Windows Update/repair can reclaim or reformat it, the typical 100-260MiB
   # Windows ESP is far too small for our Unified Kernel Images, and a shared
   # ESP forces the install unencrypted. A separate Linux ESP keeps Windows
-  # and Omarchy fully isolated and keeps LUKS on the table.
+  # and SigmaOS fully isolated and keeps LUKS on the table.
   step "$(t esp.checking "$disk")"
   local detected_win_esp
   detected_win_esp=$(detect_windows_esp || true)
@@ -887,7 +887,7 @@ run_partition_decide() {
   local mib=$((1024 * 1024)) gib=$((1024 * 1024 * 1024))
   local ALIGN=$mib
   local EFI_SIZE_B=$((2 * gib))
-  local MIN_INSTALL_B=$((32 * gib))    # Minimum total Omarchy allocation
+  local MIN_INSTALL_B=$((32 * gib))    # Minimum total SigmaOS allocation
 
   EFI_START_B=$(( (FREE_START_B + ALIGN - 1) / ALIGN * ALIGN ))
   EFI_END_B=$((EFI_START_B + EFI_SIZE_B))
@@ -907,7 +907,7 @@ run_partition_decide() {
   fi
 
   # Default to encrypted and hide the unencrypted path behind Ctrl+C,
-  # matching the full-disk flow. The dedicated Omarchy ESP always supports
+  # matching the full-disk flow. The dedicated SigmaOS ESP always supports
   # LUKS, so encryption is always on the table here.
   local mode="encrypted" affirmative confirm_status
 
@@ -968,7 +968,7 @@ run_partition_decide() {
   root_partition_device="<assigned at creation>"
   root_mapper="<assigned at creation>"
   if [[ "$encrypt_installation" == "true" ]]; then
-    root_mapper="/dev/mapper/omarchy_root"
+    root_mapper="/dev/mapper/sigmaos_root"
   fi
 }
 
@@ -1038,15 +1038,15 @@ run_partition_execute() {
       # file on tmpfs, so it does not derive the passphrase's key a second
       # time (2 s). The file goes once the volume is open, or when either
       # step fails (disk_abort_hook).
-      luks_volume_key=$(omarchy-luks-calibrate volume-key)
+      luks_volume_key=$(sigmaos-luks-calibrate volume-key)
       disk_step "Formatting LUKS2 on $root_partition_device" \
-        omarchy-luks-calibrate format "$root_partition_device" "$luks_volume_key" < <(printf "%s" "$password")
+        sigmaos-luks-calibrate format "$root_partition_device" "$luks_volume_key" < <(printf "%s" "$password")
       disk_step "Opening the encrypted root on $root_partition_device" \
         cryptsetup open --persistent --allow-discards --perf-no_read_workqueue \
-          --volume-key-file "$luks_volume_key" "$root_partition_device" omarchy_root
+          --volume-key-file "$luks_volume_key" "$root_partition_device" sigmaos_root
       rm -f "$luks_volume_key"
       luks_volume_key=""
-      root_mapper="/dev/mapper/omarchy_root"
+      root_mapper="/dev/mapper/sigmaos_root"
     else
       root_mapper="$root_partition_device"
     fi
@@ -1059,7 +1059,7 @@ run_partition_execute() {
     # installed system's fstrim.timer discards free space on its own; the
     # full-disk path does the same through archinstall (archinstall_adapter).
     disk_step "creating the Btrfs filesystem on $root_mapper" \
-      mkfs.btrfs -K -f -L OMARCHY "$root_mapper"
+      mkfs.btrfs -K -f -L SIGMAOS "$root_mapper"
     wait_for_device "$root_mapper" || disk_abort_hook "$(t partitions.deviceMissing "$root_mapper")"
 
     mkdir -p /mnt/btrfs-root
@@ -1105,7 +1105,7 @@ run_partition_execute() {
   fi
 
   # enable_fallback writes the loader to EFI/BOOT/BOOTX64.EFI as well as
-  # EFI/limine. That path is only ever claimed on the Omarchy ESP, which
+  # EFI/limine. That path is only ever claimed on the SigmaOS ESP, which
   # run_partition_execute just created, wipefs'd and mkfs.fat'd in free
   # space; the Windows ESP is never mounted here. Firmware that drops or
   # ignores the "Limine" NVRAM entry (some AMI/MSI boards) still finds the
@@ -1119,7 +1119,7 @@ run_partition_execute() {
     "audio_config": { "audio": "pipewire" },
     "bootloader_config": { "bootloader": "Limine", "uki": false, "removable": false },
     "custom_commands": [],
-    "omarchy_install": {
+    "sigmaos_install": {
         "input_method": "${keyboard_input_method:-none}",
         "input_xkb_layout": "${keyboard_xkb_layout:-}",
         "language": "$language",
@@ -1168,7 +1168,7 @@ $archinstall_custom_servers
     "packages": [
         "base-devel",
         "git",
-        "omarchy-keyring",
+        "sigmaos-keyring",
         "$SIGMAOS_SETTINGS_PACKAGE",
         "$SIGMAOS_RUNTIME_PACKAGE"
     ],
@@ -1460,9 +1460,9 @@ if $defer_provisioning; then
   password=""
   password_hash=""
   # Neutral defaults for the install, or the preset's timezone; the owner
-  # overwrites both in the first-boot OOBE (omarchy-provision-owner), which
+  # overwrites both in the first-boot OOBE (sigmaos-provision-owner), which
   # opens in the preset language.
-  hostname="omarchy"
+  hostname="sigmaos"
   timezone=${preset_timezone:-UTC}
 
   # Jump straight to disk selection + overwrite confirmation (encrypted by
@@ -1496,7 +1496,7 @@ if [[ $install_target == "free_space" ]]; then
   # Refuse a corrupt or missing install medium before we partition or format
   # anything. The full-disk path clears this in the orchestrator before
   # archinstall formats; the free-space path formats here, in the configurator,
-  # so it runs the same gate first. omarchy-wait-root-image-verify collects the
+  # so it runs the same gate first. sigmaos-wait-root-image-verify collects the
   # boot-time hasher's verdict, waiting for it if it is still running. (2>&1
   # 1>/dev/null captures stderr, where the failure message is, and drops the
   # boot-medium/scheduler line on stdout — the orchestrator logs that later.
@@ -1506,7 +1506,7 @@ if [[ $install_target == "free_space" ]]; then
   if [[ ${1:-} != "dry" ]]; then
     step "$(t verify.title)"
     if ! verify_error=$(SIGMAOS_VERIFY_PROGRESS=/dev/tty SIGMAOS_VERIFY_PROGRESS_INDENT="$PADDING_LEFT" \
-      omarchy-wait-root-image-verify 2>&1 1>/dev/null); then
+      sigmaos-wait-root-image-verify 2>&1 1>/dev/null); then
       abort "$(head -1 <<<"$verify_error")"
     fi
   fi
@@ -1565,7 +1565,7 @@ cat <<-_EOF_ >user_configuration.json
     "audio_config": { "audio": "pipewire" },
     "bootloader_config": { "bootloader": "Limine", "uki": false, "removable": false },
     "custom_commands": [],
-    "omarchy_install": {
+    "sigmaos_install": {
         "input_method": "${keyboard_input_method:-none}",
         "input_xkb_layout": "${keyboard_xkb_layout:-}",
         "language": "$language",
@@ -1665,7 +1665,7 @@ $archinstall_custom_servers
     "packages": [
         "base-devel",
         "git",
-        "omarchy-keyring",
+        "sigmaos-keyring",
         "$SIGMAOS_SETTINGS_PACKAGE",
         "$SIGMAOS_RUNTIME_PACKAGE"
     ],

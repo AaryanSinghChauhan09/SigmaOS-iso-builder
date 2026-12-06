@@ -29,8 +29,8 @@ from orchestrator.uki_cmdline import PLACEHOLDER, embed_cmdline  # noqa: E402
 
 SECTION = 0x400  # where the synthesised image's .cmdline starts
 ROOM = 1800
-REAL = ("cryptdevice=UUID=8a7c:omarchy_root root=/dev/mapper/omarchy_root rw  quiet splash\n"
-        "rd.luks.name=8a7c=omarchy_root")
+REAL = ("cryptdevice=UUID=8a7c:sigmaos_root root=/dev/mapper/sigmaos_root rw  quiet splash\n"
+        "rd.luks.name=8a7c=sigmaos_root")
 
 
 def uki(cmdline: bytes) -> bytes:
@@ -115,15 +115,15 @@ class EmbedBeforeTheHashTest(unittest.TestCase):
         target = Path(self.enterContext(tempfile.TemporaryDirectory()))
         for path, text in {
             "usr/bin/limine-update": "",
-            "etc/default/limine": f'ESP_PATH="/boot"\nCUSTOM_UKI_NAME="omarchy"\nKERNEL_CMDLINE[default]+="{self.CMDLINE}"\n',
+            "etc/default/limine": f'ESP_PATH="/boot"\nCUSTOM_UKI_NAME="sigmaos"\nKERNEL_CMDLINE[default]+="{self.CMDLINE}"\n',
             "etc/snapper/configs/root": "",
-            "boot/limine.conf": "/+Omarchy\n",
-            "var/lib/sigmaos-iso/prebuilt-uki.kernel": "linux-omarchy\n",
+            "boot/limine.conf": "/+SigmaOS\n",
+            "var/lib/sigmaos-iso/prebuilt-uki.kernel": "linux-sigmaos\n",
         }.items():
             (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_text(text)
         (target / "var/lib/sigmaos-iso/prebuilt-uki.efi").write_bytes(with_room())
-        esp_uki = target / "boot/EFI/Linux/omarchy_linux-omarchy.efi"
+        esp_uki = target / "boot/EFI/Linux/sigmaos_linux-sigmaos.efi"
 
         hashed = []
 
@@ -132,7 +132,7 @@ class EmbedBeforeTheHashTest(unittest.TestCase):
                 hashed.append(esp_uki.read_bytes())
             return types.SimpleNamespace(returncode=0, stdout="", stderr="")
 
-        ctx = types.SimpleNamespace(target=target, user_configuration={"kernels": ["linux-omarchy"]})
+        ctx = types.SimpleNamespace(target=target, user_configuration={"kernels": ["linux-sigmaos"]})
         firmware = types.SimpleNamespace(has_uefi=lambda: True)
         with mock.patch.object(phases_impl.subprocess, "run", run), \
              mock.patch.object(phases_impl, "arch", firmware), \
@@ -154,8 +154,8 @@ class PrebuiltUkiNameTest(unittest.TestCase):
             "usr/bin/limine-update": "",
             "etc/default/limine": 'ESP_PATH="/boot"\nCUSTOM_UKI_NAME="custom"\nKERNEL_CMDLINE[default]+="root=UUID=x rw"\n',
             "etc/snapper/configs/root": "",
-            "boot/limine.conf": "/+Omarchy\n",
-            "var/lib/sigmaos-iso/prebuilt-uki.kernel": "linux-omarchy\n",
+            "boot/limine.conf": "/+SigmaOS\n",
+            "var/lib/sigmaos-iso/prebuilt-uki.kernel": "linux-sigmaos\n",
         }.items():
             (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_text(text)
@@ -168,7 +168,7 @@ class PrebuiltUkiNameTest(unittest.TestCase):
                 registered.append(cmd[cmd.index("--add-uki") + 2])
             return types.SimpleNamespace(returncode=0, stdout="", stderr="")
 
-        ctx = types.SimpleNamespace(target=target, user_configuration={"kernels": ["linux-omarchy"]})
+        ctx = types.SimpleNamespace(target=target, user_configuration={"kernels": ["linux-sigmaos"]})
         firmware = types.SimpleNamespace(has_uefi=lambda: True)
         with mock.patch.object(phases_impl.subprocess, "run", run), \
              mock.patch.object(phases_impl, "arch", firmware), \
@@ -176,23 +176,23 @@ class PrebuiltUkiNameTest(unittest.TestCase):
              mock.patch.object(phases_impl, "_is_apple_t2_hardware", lambda: False):
             phases_impl.finalize_limine_boot(ctx)
 
-        self.assertTrue((target / "boot/EFI/Linux/custom_linux-omarchy.efi").is_file())
-        self.assertFalse((target / "boot/EFI/Linux/omarchy_linux-omarchy.efi").exists())
-        self.assertEqual(registered, ["/boot/EFI/Linux/custom_linux-omarchy.efi"])
+        self.assertTrue((target / "boot/EFI/Linux/custom_linux-sigmaos.efi").is_file())
+        self.assertFalse((target / "boot/EFI/Linux/sigmaos_linux-sigmaos.efi").exists())
+        self.assertEqual(registered, ["/boot/EFI/Linux/custom_linux-sigmaos.efi"])
 
     def test_without_a_valid_name_the_machine_id_names_it(self):
         target = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (target / "etc").mkdir()
         (target / "etc/machine-id").write_text("0123456789abcdef0123456789abcdef\n")
         for config, prefix in [
-            ('CUSTOM_UKI_NAME="omarchy"\n', "omarchy"),
+            ('CUSTOM_UKI_NAME="sigmaos"\n', "sigmaos"),
             ("", "0123456789abcdef0123456789abcdef"),
             ('CUSTOM_UKI_NAME=""\n', "0123456789abcdef0123456789abcdef"),
             # limine-mkinitcpio warns and falls back for anything but a-z0-9.
-            ('CUSTOM_UKI_NAME="My-Omarchy"\n', "0123456789abcdef0123456789abcdef"),
+            ('CUSTOM_UKI_NAME="My-SigmaOS"\n', "0123456789abcdef0123456789abcdef"),
             # Bash drops a trailing comment, quoted value or not.
-            ("CUSTOM_UKI_NAME=omarchy # custom name\n", "omarchy"),
-            ('CUSTOM_UKI_NAME="omarchy" # custom name\n', "omarchy"),
+            ("CUSTOM_UKI_NAME=sigmaos # custom name\n", "sigmaos"),
+            ('CUSTOM_UKI_NAME="sigmaos" # custom name\n', "sigmaos"),
         ]:
             with self.subTest(config=config):
                 self.assertEqual(phases_impl._uki_prefix(target, config), prefix)

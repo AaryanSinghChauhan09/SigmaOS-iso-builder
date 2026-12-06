@@ -1,5 +1,5 @@
 /*
- * omarchy-image-write: put the root image on the install target at the speed
+ * sigmaos-image-write: put the root image on the install target at the speed
  * of the drive.
  *
  * `zstdcat image.zst | dd oflag=direct` is one thread that decodes, copies
@@ -13,8 +13,8 @@
  * O_DIRECT. The seek table sits in a skippable frame, so the file stays an
  * ordinary .zst: `zstd -d` reads it unchanged.
  *
- *   omarchy-image-write pack  RAW IMAGE.zst
- *   omarchy-image-write write IMAGE.zst TARGET [THREADS]
+ *   sigmaos-image-write pack  RAW IMAGE.zst
+ *   sigmaos-image-write write IMAGE.zst TARGET [THREADS]
  *
  * write leaves frames that decode to all zeros unwritten, as dd conv=sparse
  * does: the target must not care what those blocks hold (a freshly formatted
@@ -85,7 +85,7 @@ static void die(int status, const char *fmt, ...)
 {
 	va_list ap;
 
-	fputs("omarchy-image-write: ", stderr);
+	fputs("sigmaos-image-write: ", stderr);
 	va_start(ap, fmt);
 	vfprintf(stderr, fmt, ap);
 	va_end(ap);
@@ -96,7 +96,7 @@ static void die(int status, const char *fmt, ...)
 /* The image is mmapped, so a read error on the medium arrives as SIGBUS. */
 static void on_sigbus(int sig)
 {
-	static const char msg[] = "omarchy-image-write: read error on the image\n";
+	static const char msg[] = "sigmaos-image-write: read error on the image\n";
 
 	(void)sig;
 	(void)!write(STDERR_FILENO, msg, sizeof(msg) - 1);
@@ -194,7 +194,7 @@ static int pack(const char *raw, const char *out)
 	put_le32(table + SKIP_HEADER + n * ENTRY + 5, SEEKABLE_MAGIC);
 	if (fwrite(table, 1, tsize, f) != tsize || fclose(f))
 		die(FAILED, "%s: %s", out, strerror(errno));
-	fprintf(stderr, "omarchy-image-write: packed %.2f GiB as %zu frames (%zu zero) into %.2f GiB\n",
+	fprintf(stderr, "sigmaos-image-write: packed %.2f GiB as %zu frames (%zu zero) into %.2f GiB\n",
 		size / 1073741824.0, n, zeros, (packed + tsize) / 1073741824.0);
 
 	ZSTD_freeCCtx(cctx);
@@ -218,7 +218,7 @@ static off_t read_seek_table(size_t size)
 	off_t dst = 0;
 
 	if (size < SKIP_HEADER + FOOTER || get_le32(footer + 5) != SEEKABLE_MAGIC)
-		die(REFUSED, "no seek table: not an image packed by omarchy-image-write");
+		die(REFUSED, "no seek table: not an image packed by sigmaos-image-write");
 	n = get_le32(footer);
 	if (footer[4] != 0)
 		die(REFUSED, "seek table: unsupported descriptor 0x%02x", footer[4]);
@@ -309,7 +309,7 @@ static void fail(const char *fmt, ...)
 
 	if (atomic_exchange(&failed, 1))
 		return;		/* the first error is the one worth reading */
-	fputs("omarchy-image-write: ", stderr);
+	fputs("sigmaos-image-write: ", stderr);
 	va_start(ap, fmt);
 	vfprintf(stderr, fmt, ap);
 	va_end(ap);
@@ -521,7 +521,7 @@ static int write_image(const char *path, const char *target, int threads)
 		die(FAILED, "%s: %s", target, strerror(errno));
 	t3 = now_ns();
 
-	fprintf(stderr, "omarchy-image-write: wrote %.2f of %.2f GiB (%zu frames, %zu zero, %zu cached, %d threads) in %.2f s\n",
+	fprintf(stderr, "sigmaos-image-write: wrote %.2f of %.2f GiB (%zu frames, %zu zero, %zu cached, %d threads) in %.2f s\n",
 		atomic_load(&bytes_written) / 1073741824.0, total / 1073741824.0, nframes,
 		atomic_load(&zero_frames), cached_frames, threads, (t3 - t0) / 1e9);
 	/*
@@ -529,7 +529,7 @@ static int write_image(const char *path, const char *target, int threads)
 	 * flush; and the workers' thread-seconds, so a slow install says whether
 	 * the drive (writing) or the CPU (decoding) held it up.
 	 */
-	fprintf(stderr, "omarchy-image-write: setup %.3f s, frames %.3f s (%.2f GiB/s), fsync %.3f s; "
+	fprintf(stderr, "sigmaos-image-write: setup %.3f s, frames %.3f s (%.2f GiB/s), fsync %.3f s; "
 		"thread-seconds decoding %.2f, writing %.2f, skipping %.2f, of %.2f\n",
 		(t1 - t0) / 1e9, (t2 - t1) / 1e9,
 		t2 > t1 ? atomic_load(&bytes_written) / 1073741824.0 / ((t2 - t1) / 1e9) : 0,
@@ -560,6 +560,6 @@ int main(int argc, char **argv)
 			die(REFUSED, "threads: 1 to %d", MAX_THREADS);
 		return write_image(argv[2], argv[3], threads);
 	}
-	die(REFUSED, "usage: omarchy-image-write pack RAW IMAGE.zst\n"
-	    "       omarchy-image-write write IMAGE.zst TARGET [THREADS]");
+	die(REFUSED, "usage: sigmaos-image-write pack RAW IMAGE.zst\n"
+	    "       sigmaos-image-write write IMAGE.zst TARGET [THREADS]");
 }

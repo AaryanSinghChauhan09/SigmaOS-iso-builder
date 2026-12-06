@@ -18,9 +18,9 @@ Phase ordering (full-disk and protected/pre-mounted):
                              per-machine pacman keyring starts as a transient
                              systemd unit before Limine/useradd and joins
                              before any later pacstrap or the factory snapshot
-    run_system_finalizer   → arch-chroot root omarchy-apply-system, including Snapper
+    run_system_finalizer   → arch-chroot root sigmaos-apply-system, including Snapper
     finalize_limine_boot   → final Limine config/UKI build after hardware drop-ins
-    run_chroot_finalizer   → arch-chroot -u user omarchy-provision-user
+    run_chroot_finalizer   → arch-chroot -u user sigmaos-provision-user
     configure_login        → sddm state + encrypted-install autologin
     configure_ssh_access   → authorized_keys for autoinstall; no-op otherwise
     configure_tailscale    → tailnet join staged for first boot; no-op otherwise
@@ -60,12 +60,12 @@ from .ui import error, info
 
 # Package targets are written by builder/build-iso.sh. Stable ISOs use the
 # stable package names, while dev/local-source ISOs install the dev package
-# names explicitly instead of relying on provides=omarchy resolution.
+# names explicitly instead of relying on provides=sigmaos resolution.
 def _iso_ref() -> str:
     if ref := os.environ.get("SIGMAOS_ISO_REF"):
         return ref.strip()
 
-    ref_file = Path("/root/omarchy_iso_ref")
+    ref_file = Path("/root/sigmaos_iso_ref")
     if ref_file.exists():
         try:
             return ref_file.read_text().strip()
@@ -78,15 +78,15 @@ def _iso_ref() -> str:
 def _default_package_targets() -> dict[str, str]:
     if _iso_ref() in {"dev", "local"}:
         return {
-            "runtime": "omarchy-dev",
-            "settings": "omarchy-settings-dev",
-            "nvim": "omarchy-nvim",
+            "runtime": "sigmaos-dev",
+            "settings": "sigmaos-settings-dev",
+            "nvim": "sigmaos-nvim",
         }
 
     return {
-        "runtime": "omarchy",
-        "settings": "omarchy-settings",
-        "nvim": "omarchy-nvim",
+        "runtime": "sigmaos",
+        "settings": "sigmaos-settings",
+        "nvim": "sigmaos-nvim",
     }
 
 
@@ -124,20 +124,20 @@ def _package_targets() -> dict[str, str]:
     return targets
 
 
-def _omarchy_runtime_package() -> str:
+def _sigmaos_runtime_package() -> str:
     return _package_targets()["runtime"]
 
 
-def _omarchy_settings_package() -> str:
+def _sigmaos_settings_package() -> str:
     return _package_targets()["settings"]
 
 
-def _omarchy_nvim_package() -> str:
+def _sigmaos_nvim_package() -> str:
     return _package_targets()["nvim"]
 
 
 # Sub-step timing: anything that takes 0.05 s or more gets a [step] line in
-# the install log (/var/log/omarchy-install.log).
+# the install log (/var/log/sigmaos-install.log).
 from contextlib import contextmanager as _contextmanager
 
 def _check_dd_full_blocks(dd_stderr: str) -> None:
@@ -174,22 +174,22 @@ def _time_step(label: str):
 # archiso names the directory after the architecture, which is what
 # platform.machine() says on the live system: arch/x86_64 or arch/aarch64.
 ROOT_IMAGE_DIR = Path("/run/archiso/bootmnt/arch") / platform.machine()
-ROOT_IMAGE = ROOT_IMAGE_DIR / "omarchy-root.img.zst"
-ROOT_IMAGE_SUBVOLUME = "omarchy-root"
+ROOT_IMAGE = ROOT_IMAGE_DIR / "sigmaos-root.img.zst"
+ROOT_IMAGE_SUBVOLUME = "sigmaos-root"
 # Writes ROOT_IMAGE in parallel; compiled and installed by build-iso.sh.
-IMAGE_WRITE = Path("/usr/local/bin/omarchy-image-write")
+IMAGE_WRITE = Path("/usr/local/bin/sigmaos-image-write")
 
 
-# The live ISO starts omarchy-root-image-verify.service at boot: `sha256sum -c`
+# The live ISO starts sigmaos-root-image-verify.service at boot: `sha256sum -c`
 # of the image, running while the user is in the configurator. It is the only
 # verifier. Both this phase and the free-space configurator gate collect its
 # verdict through this helper, which logs the boot medium and its I/O scheduler,
 # waits for the unit if it is still hashing, and starts it if it never ran.
-ROOT_IMAGE_VERIFY_HELPER = "/usr/local/bin/omarchy-wait-root-image-verify"
-ROOT_IMAGE_VERIFY_UNIT = "omarchy-root-image-verify.service"
+ROOT_IMAGE_VERIFY_HELPER = "/usr/local/bin/sigmaos-wait-root-image-verify"
+ROOT_IMAGE_VERIFY_UNIT = "sigmaos-root-image-verify.service"
 # The other half of the medium check: the shipped package mirror, hashed by
 # its own unit (build-iso.sh writes the sums).
-MIRROR_VERIFY_UNIT = "omarchy-mirror-verify.service"
+MIRROR_VERIFY_UNIT = "sigmaos-mirror-verify.service"
 MIRROR_SUMS = Path("/usr/share/sigmaos-iso/offline-mirror.sha256")
 OFFLINE_MIRROR = Path("/var/cache/sigmaos/mirror/offline")
 
@@ -216,15 +216,15 @@ def _root_image() -> Path:
 # from the runtime package. Checked right after the image is written so a
 # mismatched image fails here with a clear message instead of three phases
 # later.
-ROOT_IMAGE_REQUIRED_PACKAGES = ("limine", "omarchy-keyring")
+ROOT_IMAGE_REQUIRED_PACKAGES = ("limine", "sigmaos-keyring")
 
 
 def _root_image_required_packages() -> list[str]:
     return [
         *ROOT_IMAGE_REQUIRED_PACKAGES,
-        _omarchy_runtime_package(),
-        _omarchy_settings_package(),
-        _omarchy_nvim_package(),
+        _sigmaos_runtime_package(),
+        _sigmaos_settings_package(),
+        _sigmaos_nvim_package(),
     ]
 
 
@@ -248,7 +248,7 @@ def _root_image_required_packages() -> list[str]:
 
 # Stage vendor-signed Qualcomm firmware before the Windows partition is removed.
 LIVE_FIRMWARE_STAGE = Path("/run/sigmaos/firmware")
-TARGET_FIRMWARE_STAGE = Path("var/lib/omarchy/firmware-stage")
+TARGET_FIRMWARE_STAGE = Path("var/lib/sigmaos/firmware-stage")
 
 
 def _stage_qualcomm_firmware() -> None:
@@ -302,8 +302,8 @@ def _install_disk(ctx: InstallContext) -> str | None:
 
 # ─────────────────────────────────────────────────────────────────────────────
 # arch_install_system: everything inside a single Installer context manager.
-# Reorders guided.py's perform_installation() so early Omarchy packages install
-# before user creation and before our Omarchy-owned Limine setup copies files
+# Reorders guided.py's perform_installation() so early SigmaOS packages install
+# before user creation and before our SigmaOS-owned Limine setup copies files
 # from the target's limine package.
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -435,7 +435,7 @@ def verify_pre_mounted_root_empty(ctx: InstallContext, device: str) -> None:
         raise RuntimeError(
             f"protected mode: the btrfs on {device} already holds data "
             f"(found {', '.join(found)}). The root image replaces that whole "
-            "filesystem, so Omarchy needs a freshly made btrfs there with only "
+            "filesystem, so SigmaOS needs a freshly made btrfs there with only "
             "empty @, @home, @log and @pkg subvolumes; nothing has been written"
         )
     info(f"› pre-mounted btrfs on {device} is freshly made")
@@ -572,7 +572,7 @@ def _hasher_read_pos() -> int | None:
 
 
 def _mirror_files() -> list[tuple[Path, int]]:
-    """The files omarchy-mirror-verify.service hashes, in the order it hashes
+    """The files sigmaos-mirror-verify.service hashes, in the order it hashes
     them (the sums file's), with their sizes; empty without a sums file."""
     files = []
     try:
@@ -610,7 +610,7 @@ def arch_install_system(ctx: InstallContext) -> None:
 
     The phase sequence is the same for full-disk and protected installs. The
     JSON decides whether archinstall should create/mount a disk layout or use
-    a pre-mounted target, and Omarchy derives boot/fstab details from that same
+    a pre-mounted target, and SigmaOS derives boot/fstab details from that same
     input.
     """
     handler = ctx.state["arch_config_handler"]
@@ -681,15 +681,15 @@ def arch_install_system(ctx: InstallContext) -> None:
             if platform_packages:
                 with _time_step(f"STEP.platform_packages ({_base_package_file().name})"):
                     installer.add_additional_packages(platform_packages)
-            elif _base_package_file().name != "omarchy-base.packages":
+            elif _base_package_file().name != "sigmaos-base.packages":
                 # The platform layer installed the set; still name it in the log.
                 info(f"› {_base_package_file().name}: all installed")
 
             with _time_step("STEP.configure_keyboard"):
                 if not configure_keyboard(
                     installer.target, kb_layout,
-                    ctx.omarchy_install.get("input_method"),
-                    ctx.omarchy_install.get("input_xkb_layout", ""),
+                    ctx.sigmaos_install.get("input_method"),
+                    ctx.sigmaos_install.get("input_xkb_layout", ""),
                 ):
                     error(f"Invalid keyboard language specified: {kb_layout}")
 
@@ -820,7 +820,7 @@ def _make_subvolume_with_image_files(top: Path, name: str, content: Path) -> Non
     dest = top / name
     staged = None
     if dest.exists():
-        staged = dest.with_name(dest.name + ".omarchy-image")
+        staged = dest.with_name(dest.name + ".sigmaos-image")
         dest.rename(staged)
         if content == dest:
             content = staged
@@ -1008,7 +1008,7 @@ def _medium_bytes_read() -> int | None:
 
 def _write_root_image_frames(image: Path, device: str,
                               on_progress: Callable[[float], None] | None = None) -> bool:
-    """Write the image with omarchy-image-write (builder/omarchy-image-write.c):
+    """Write the image with sigmaos-image-write (builder/sigmaos-image-write.c):
     the ISO packs it as independent 256 KiB zstd frames with a seek table,
     which N threads decode and pwrite with O_DIRECT, so the drive sees N
     requests in flight where zstdcat | dd gives it one (2.5 s -> 0.9 s on a
@@ -1021,7 +1021,7 @@ def _write_root_image_frames(image: Path, device: str,
     # The tool reports the frames it has taken to a file while it writes,
     # which goes on to the progress bar: from a slow USB stick the write is
     # minutes of the install.
-    progress = Path(tempfile.mkdtemp(prefix="omarchy-image-write-")) / "progress"
+    progress = Path(tempfile.mkdtemp(prefix="sigmaos-image-write-")) / "progress"
     env = {**os.environ, "SIGMAOS_IMAGE_WRITE_PROGRESS": str(progress)}
     with _time_step("F1.image_write (parallel frames, O_DIRECT)"):
         proc = subprocess.Popen([str(IMAGE_WRITE), "write", str(image), device],
@@ -1161,7 +1161,7 @@ def _place_root_image(ctx: InstallContext) -> None:
 
         image_subvol = top / ROOT_IMAGE_SUBVOLUME
         at_subvol = top / "@"
-        with _time_step("F1.mv_omarchy-root_to_@"):
+        with _time_step("F1.mv_sigmaos-root_to_@"):
             image_subvol.rename(at_subvol)
 
         with _time_step("F1.create_@home_@log_@pkg"):
@@ -1214,11 +1214,11 @@ def _install_root_image(ctx: InstallContext) -> None:
 def _platform_layer(directory: Path = ROOT_IMAGE_DIR) -> Path | None:
     """The layer build-root-image.sh packed for this machine's platform next to
     the root image (the N1x's NVIDIA stack), or None. Listed in the image's
-    sha256 file, so omarchy-root-image-verify checked it with the image."""
+    sha256 file, so sigmaos-root-image-verify checked it with the image."""
     detected = hw_platform()
     if not detected:
         return None
-    layer = directory / f"omarchy-layer.{detected}.tar.zst"
+    layer = directory / f"sigmaos-layer.{detected}.tar.zst"
     return layer if layer.is_file() else None
 
 
@@ -1272,7 +1272,7 @@ def _finish_root_image(ctx: InstallContext) -> None:
 
 
 # Transient systemd unit that initialises the target's pacman keyring.
-TARGET_KEYRING_UNIT = "omarchy-target-keyring"
+TARGET_KEYRING_UNIT = "sigmaos-target-keyring"
 
 
 def _start_target_keyring_init(ctx: InstallContext) -> None:
@@ -1329,8 +1329,8 @@ def _start_target_keyring_init(ctx: InstallContext) -> None:
 
 
 def _runtime_populates_target_keyring() -> bool:
-    """Whether omarchy-apply-system inits and populates the target keyring
-    itself (omarchy's install/post-install/pacman.sh): every aarch64 platform
+    """Whether sigmaos-apply-system inits and populates the target keyring
+    itself (sigmaos's install/post-install/pacman.sh): every aarch64 platform
     but Apple Silicon."""
     return platform.machine() == "aarch64" and hw_platform() != "aarch64-apple"
 
@@ -1339,7 +1339,7 @@ def _target_keyrings() -> list[str]:
     """The keyrings the target's pacman must trust. Arch Linux ARM signs every
     package in its repositories, archlinux-keyring included, with its own build
     keys, which only archlinuxarm-keyring carries; the aarch64 image holds it."""
-    keyrings = ["archlinux", "omarchy"]
+    keyrings = ["archlinux", "sigmaos"]
     if platform.machine() == "aarch64":
         keyrings.append("archlinuxarm")
     return keyrings
@@ -1400,13 +1400,13 @@ def _configure_limine_boot(ctx: InstallContext, installer, config) -> None:
     if not arch.bootloader_enabled(config):
         return
     if not arch.is_limine(config):
-        raise RuntimeError("Omarchy installs only support Limine bootloader setup")
+        raise RuntimeError("SigmaOS installs only support Limine bootloader setup")
 
     info("› installing bootloader (Limine)")
     if arch.is_pre_mount(config):
         _install_pre_mounted_limine(ctx)
     else:
-        _install_limine_omarchy(ctx, installer, config)
+        _install_limine_sigmaos(ctx, installer, config)
 
     info("› writing Limine config")
     if arch.is_pre_mount(config):
@@ -1415,7 +1415,7 @@ def _configure_limine_boot(ctx: InstallContext, installer, config) -> None:
         _write_limine_defaults_from_config(ctx, installer, config)
 
 
-def _install_limine_omarchy(ctx: InstallContext, installer, config) -> None:
+def _install_limine_sigmaos(ctx: InstallContext, installer, config) -> None:
     boot_partition = installer._get_boot_partition()
     efi_partition = installer._get_efi_partition()
     root = installer._get_root()
@@ -1454,7 +1454,7 @@ def _install_pre_mounted_limine(ctx: InstallContext) -> None:
     storage = _storage_intent(ctx)
     esp_device = storage.get("esp_device")
     if not esp_device:
-        raise RuntimeError("omarchy_install.storage.esp_device missing")
+        raise RuntimeError("sigmaos_install.storage.esp_device missing")
 
     pre_state = _read_efibootmgr()
     windows_before = _find_label_entries(pre_state["entries"], "Windows")
@@ -1544,7 +1544,7 @@ def _register_limine_efi_entry(
     # entry that boots the machine is never deleted to make way for a new
     # one, and a full NVRAM needs no room. One switched off in the firmware
     # is not identical, since BootOrder skips it. Other "Limine" entries
-    # belong to other installs, such as the Omarchy a free-space install is
+    # belong to other installs, such as the SigmaOS a free-space install is
     # put next to, and a second loader on this same ESP, such as
     # \EFI\backup\limine.efi, is a separate boot option; neither is touched.
     # An efibootmgr that prints no paths matches nothing, and a reinstall
@@ -1625,12 +1625,12 @@ def _register_limine_efi_entry(
     ordered = capture(["efibootmgr", "--bootorder", ",".join([limine_num, *keep])])
     if ordered.returncode != 0:
         # BootOrder is another NVRAM write and can be refused on its own. The
-        # entry exists either way, so this costs Omarchy its place at the front
+        # entry exists either way, so this costs SigmaOS its place at the front
         # of the list, not its boot route.
         order_detail = (ordered.stderr or "").strip() or f"exit status {ordered.returncode}"
         error(
             "Warning: the 'Limine' boot entry was registered but this firmware would "
-            f"not reorder BootOrder to put it first ({order_detail}). Omarchy is reachable "
+            f"not reorder BootOrder to put it first ({order_detail}). SigmaOS is reachable "
             "from the firmware boot menu (F11, F12 or Esc on most boards); move it to "
             "the top of the firmware's own boot priority list to make it the default."
         )
@@ -1646,7 +1646,7 @@ def _register_limine_efi_entry(
         next_detail = (nexted.stderr or "").strip() or f"exit status {nexted.returncode}"
         error(
             f"Warning: this firmware would not set BootNext to the 'Limine' entry ({next_detail}). "
-            "If the first reboot starts another system, pick Omarchy from the firmware "
+            "If the first reboot starts another system, pick SigmaOS from the firmware "
             "boot menu (F11, F12 or Esc on most boards)."
         )
 
@@ -1683,7 +1683,7 @@ def _warn_boot_entry_refused(reason: str) -> None:
     """
     error(
         f"Warning: this firmware would not register a 'Limine' UEFI boot entry. {reason}. "
-        f"The install continues: where Omarchy writes EFI/BOOT/BOOT{_efi_arch_suffix()}.EFI on an EFI "
+        f"The install continues: where SigmaOS writes EFI/BOOT/BOOT{_efi_arch_suffix()}.EFI on an EFI "
         "partition of its own, firmware takes that path when nothing in NVRAM matches. "
         "The boot check at the end of the install stops an install that ends up with "
         "neither route."
@@ -1727,14 +1727,14 @@ def _write_limine_pacman_hook(target: Path, hook_command: str) -> None:
         Target = limine
 
         [Action]
-        Description = Deploying Omarchy Limine after upgrade...
+        Description = Deploying SigmaOS Limine after upgrade...
         When = PostTransaction
         Exec = /bin/sh -c "{hook_command}"
         """
     )
     hooks_dir = target / "etc" / "pacman.d" / "hooks"
     hooks_dir.mkdir(parents=True, exist_ok=True)
-    (hooks_dir / "99-omarchy-limine.hook").write_text(hook_contents)
+    (hooks_dir / "99-sigmaos-limine.hook").write_text(hook_contents)
 
 
 def _write_limine_defaults_from_config(ctx: InstallContext, installer, config) -> None:
@@ -1750,7 +1750,7 @@ def _write_limine_defaults_from_config(ctx: InstallContext, installer, config) -
     _write_limine_defaults(ctx, cmdline, esp_mount=_installer_esp_mount(installer))
 
 
-AARCH64_CONSOLE_CONF = "00-omarchy-console.conf"
+AARCH64_CONSOLE_CONF = "00-sigmaos-console.conf"
 
 
 def _write_limine_defaults(
@@ -1772,7 +1772,7 @@ def _write_limine_defaults(
     # archinstall-derived path only, it would leave an encrypted install into
     # free space (the pre-mounted path) with an entry the pre-built UKI cannot
     # unlock: no rd.luks.name=, no cryptsetup job, no passphrase prompt, and
-    # "A start job is running for /dev/mapper/omarchy_root" with no limit.
+    # "A start job is running for /dev/mapper/sigmaos_root" with no limit.
     # No VM scenario installs into free space.
     from .luks_tuning import with_cmdline_options
     cmdline = with_cmdline_options(cmdline)
@@ -1825,10 +1825,10 @@ def _installer_esp_mount(installer) -> str:
 
 def _limine_template(ctx: InstallContext, filename: str) -> Path:
     candidates = [
-        ctx.target / "usr" / "share" / "omarchy" / "install" / "assets" / "limine" / filename,
-        ctx.target / "usr" / "share" / "omarchy" / "default" / "limine" / filename,
-        ctx.omarchy_path / "install" / "assets" / "limine" / filename,
-        ctx.omarchy_path / "default" / "limine" / filename,
+        ctx.target / "usr" / "share" / "sigmaos" / "install" / "assets" / "limine" / filename,
+        ctx.target / "usr" / "share" / "sigmaos" / "default" / "limine" / filename,
+        ctx.sigmaos_path / "install" / "assets" / "limine" / filename,
+        ctx.sigmaos_path / "default" / "limine" / filename,
     ]
     for candidate in candidates:
         if candidate.exists():
@@ -1849,7 +1849,7 @@ DEFERRED_BOOT_HOOKS = (
 # limine-entry-tool's 90-mkinitcpio-install.hook triggers on usr/lib/firmware/*,
 # usr/src/*/dkms.conf and usr/lib/modules/*/pkgbase, and anything but a
 # usr/lib/modules path makes it rebuild the initramfs and UKI for EVERY
-# installed kernel. omarchy-apply-system's hardware scripts routinely install
+# installed kernel. sigmaos-apply-system's hardware scripts routinely install
 # such packages (sof-firmware on Intel audio, nvidia-open-dkms, linux-ptl on
 # Panther Lake, linux-t2 on Macs), so the phase can pay for several full UKI
 # builds. finalize_limine_boot runs limine-update right after, which pipes
@@ -1865,8 +1865,8 @@ TARGET_DEFERRED_BOOT_HOOKS = ("90-mkinitcpio-install.hook",)
 def _drop_archinstall_zram_conf(ctx: InstallContext) -> None:
     """Remove the zram-generator.conf archinstall's setup_swap writes directly.
 
-    omarchy-settings ships the tuning as a vendor drop-in at
-    /usr/lib/systemd/zram-generator.conf.d/90-omarchy.conf, which outranks the
+    sigmaos-settings ships the tuning as a vendor drop-in at
+    /usr/lib/systemd/zram-generator.conf.d/90-sigmaos.conf, which outranks the
     main config file. setup_swap's generic /etc copy decides nothing and only
     implies /etc is where zram gets configured, so drop it — we still want the
     zram-generator package and service that setup_swap installs.
@@ -1932,7 +1932,7 @@ def _mask_mkinitcpio_pacman_hooks(
     hooks_dir.mkdir(parents=True, exist_ok=True)
     for name in names:
         path = hooks_dir / name
-        backup = hooks_dir / f"{name}.omarchy-backup"
+        backup = hooks_dir / f"{name}.sigmaos-backup"
         if _is_devnull_symlink(path):
             continue
         if path.exists() or path.is_symlink():
@@ -1949,7 +1949,7 @@ def _unmask_mkinitcpio_pacman_hooks(
     hooks_dir = root / "etc/pacman.d/hooks"
     for name in names:
         path = hooks_dir / name
-        backup = hooks_dir / f"{name}.omarchy-backup"
+        backup = hooks_dir / f"{name}.sigmaos-backup"
         try:
             if _is_devnull_symlink(path):
                 path.unlink()
@@ -1963,37 +1963,37 @@ def _write_language_marker(ctx: InstallContext) -> None:
     """Hand the installer's language to the runtime's finalizers, which
     generate its locale and set it per user. English writes nothing, so an
     English install stays exactly what it was."""
-    language = ctx.omarchy_install.get("language")
+    language = ctx.sigmaos_install.get("language")
     if not language or language == "en":
         return
-    marker = ctx.target / "etc/omarchy/language"
+    marker = ctx.target / "etc/sigmaos/language"
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(language + "\n")
     marker.chmod(0o644)
 
 
 def _write_region_marker(ctx: InstallContext, preset: Path = Path("/usr/share/sigmaos-iso/preset.json")) -> None:
-    """A preset ISO (--preset) that names an Omarchy region, such as cn, hands
-    it to the target's /etc/omarchy/region, where the runtime's pacman
-    finalizer (omarchy-apply-pacman) puts that region's mirrors first. Every
+    """A preset ISO (--preset) that names an SigmaOS region, such as cn, hands
+    it to the target's /etc/sigmaos/region, where the runtime's pacman
+    finalizer (sigmaos-apply-pacman) puts that region's mirrors first. Every
     other ISO writes nothing, which means global."""
     region = json.loads(preset.read_text()).get("region") if preset.is_file() else None
     if not region:
         return
-    marker = ctx.target / "etc/omarchy/region"
+    marker = ctx.target / "etc/sigmaos/region"
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(region + "\n")
     marker.chmod(0o644)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Install intent helpers: normalize the Omarchy-specific part of the
+# Install intent helpers: normalize the SigmaOS-specific part of the
 # configurator JSON so full-disk and pre-mounted installs feed the same boot
 # and target setup code.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _boot_intent(ctx: InstallContext) -> dict:
-    boot = dict(ctx.omarchy_install.get("boot") or {})
+    boot = dict(ctx.sigmaos_install.get("boot") or {})
     boot.setdefault("esp_mount", "/boot")
     boot.setdefault("esp_path", "/EFI/limine")
     boot.setdefault("efi_binary", _default_limine_efi_binary())
@@ -2010,7 +2010,7 @@ def _boot_intent(ctx: InstallContext) -> dict:
 
 
 def _storage_intent(ctx: InstallContext) -> dict:
-    return dict(ctx.omarchy_install.get("storage") or {})
+    return dict(ctx.sigmaos_install.get("storage") or {})
 
 
 def verify_protected_mounts(ctx: InstallContext) -> None:
@@ -2025,7 +2025,7 @@ def verify_protected_mounts(ctx: InstallContext) -> None:
     for key in ("esp_device", "root_device"):
         device = storage.get(key)
         if not device:
-            raise RuntimeError(f"protected mode: omarchy_install.storage.{key} missing")
+            raise RuntimeError(f"protected mode: sigmaos_install.storage.{key} missing")
         if not Path(device).exists():
             raise RuntimeError(f"protected mode: {key} {device} does not exist")
 
@@ -2039,7 +2039,7 @@ def verify_protected_mounts(ctx: InstallContext) -> None:
         esp_mp.mkdir(parents=True, exist_ok=True)
         subprocess.run(["mount", esp_dev, str(esp_mp)], check=True)
 
-    info(f"› protected target verified: kernel={storage.get('kernel', 'linux-omarchy')} esp={boot['esp_mount']}")
+    info(f"› protected target verified: kernel={storage.get('kernel', 'linux-sigmaos')} esp={boot['esp_mount']}")
 
 
 def _is_mountpoint(path: Path) -> bool:
@@ -2052,7 +2052,7 @@ def _is_mountpoint(path: Path) -> bool:
 def _btrfs_root_device(ctx: InstallContext) -> str:
     storage = _storage_intent(ctx)
     if storage.get("luks_uuid"):
-        return storage.get("root_mapper") or "/dev/mapper/omarchy_root"
+        return storage.get("root_mapper") or "/dev/mapper/sigmaos_root"
     return storage["root_device"]
 
 
@@ -2089,7 +2089,7 @@ def _write_pre_mounted_fstab(ctx: InstallContext) -> None:
 
     btrfs_opts = "noatime,compress=zstd,subvol="
     lines = [
-        "# /etc/fstab — generated by Omarchy ISO",
+        "# /etc/fstab — generated by SigmaOS ISO",
         "# <device>  <mount>  <fs>  <options>  <dump>  <pass>",
         f"UUID={btrfs_uuid}  /                      btrfs  {btrfs_opts}@       0 0",
         f"UUID={btrfs_uuid}  /home                  btrfs  {btrfs_opts}@home   0 0",
@@ -2107,7 +2107,7 @@ def _write_pre_mounted_crypttab(ctx: InstallContext) -> None:
     if not luks_uuid:
         return
     crypttab = ctx.target / "etc" / "crypttab.initramfs"
-    crypttab.write_text(f"omarchy_root  UUID={luks_uuid}  none  luks,discard,no-read-workqueue\n")
+    crypttab.write_text(f"sigmaos_root  UUID={luks_uuid}  none  luks,discard,no-read-workqueue\n")
 
 
 # systemd (257 and later) asks the console for its size with ANSI escape
@@ -2127,9 +2127,9 @@ CONSOLE_NO_ANSI_QUERY = "systemd.tty.term.console=dumb"
 def _build_pre_mounted_cmdline(ctx: InstallContext, btrfs_uuid: str) -> str:
     storage = _storage_intent(ctx)
     if storage.get("luks_uuid"):
-        root_mapper = storage.get("root_mapper") or "/dev/mapper/omarchy_root"
+        root_mapper = storage.get("root_mapper") or "/dev/mapper/sigmaos_root"
         return (
-            f"cryptdevice=UUID={storage['luks_uuid']}:omarchy_root:allow-discards,no-read-workqueue "
+            f"cryptdevice=UUID={storage['luks_uuid']}:sigmaos_root:allow-discards,no-read-workqueue "
             f"root={root_mapper} zswap.enabled=0 "
             "rootflags=subvol=@ rw rootfstype=btrfs"
         )
@@ -2295,9 +2295,9 @@ def _debug_run(ctx: InstallContext, cmd: list[str]) -> None:
 # Target setup phases:
 #  1. point the target at the offline pacman.conf
 #  2. bind-mount the offline mirror into /mnt for target pacman, and the
-#     bundled Node for a runtime from before Omarchy installed Node lazily
-#  3. arch-chroot as root → omarchy-apply-system --first-install
-#  4. arch-chroot as user → omarchy-provision-user --first-install
+#     bundled Node for a runtime from before SigmaOS installed Node lazily
+#  3. arch-chroot as root → sigmaos-apply-system --first-install
+#  4. arch-chroot as user → sigmaos-provision-user --first-install
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _prepare_target_setup(ctx: InstallContext) -> None:
@@ -2328,20 +2328,20 @@ def _prepare_target_setup(ctx: InstallContext) -> None:
 
 
 def _ensure_finalizer_log_started(ctx: InstallContext) -> tuple[str, int]:
-    if "omarchy_start_time" not in ctx.state:
-        ctx.state["omarchy_start_epoch"] = int(time.time())
-        ctx.state["omarchy_start_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    if "sigmaos_start_time" not in ctx.state:
+        ctx.state["sigmaos_start_epoch"] = int(time.time())
+        ctx.state["sigmaos_start_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
 
     ctx.log_path.parent.mkdir(parents=True, exist_ok=True)
     ctx.log_path.touch(exist_ok=True)
     ctx.log_path.chmod(0o666)
 
-    if not ctx.state.get("omarchy_finalizer_header_written"):
+    if not ctx.state.get("sigmaos_finalizer_header_written"):
         with ctx.log_path.open("a", encoding="utf-8") as log:
-            log.write(f"=== Omarchy Target Setup Started: {ctx.state['omarchy_start_time']} ===\n")
-        ctx.state["omarchy_finalizer_header_written"] = True
+            log.write(f"=== SigmaOS Target Setup Started: {ctx.state['sigmaos_start_time']} ===\n")
+        ctx.state["sigmaos_finalizer_header_written"] = True
 
-    return ctx.state["omarchy_start_time"], ctx.state["omarchy_start_epoch"]
+    return ctx.state["sigmaos_start_time"], ctx.state["sigmaos_start_epoch"]
 
 
 def _target_user_env(ctx: InstallContext, user: str) -> list[str]:
@@ -2367,14 +2367,14 @@ def _target_user_env(ctx: InstallContext, user: str) -> list[str]:
     ]
 
 
-# Omarchy's run_logged prints "[<date> <time>] Starting: <script>" as a script
+# SigmaOS's run_logged prints "[<date> <time>] Starting: <script>" as a script
 # begins and "Completed:" (or "Failed:") as it ends.
 _SIGMAOS_SCRIPT_LINE = re.compile(rb"^\[[0-9: -]+\] (Starting|Completed|Failed): (\S+)")
 
 
 def _run_timing_scripts(cmd: list[str]) -> None:
     """Run cmd with its output passed through line by line, and after each
-    Omarchy install script it runs, add a [step] line with its duration in
+    SigmaOS install script it runs, add a [step] line with its duration in
     microseconds.
 
     run_logged stamps its lines in whole seconds (bash printf %T), too coarse
@@ -2401,7 +2401,7 @@ def _run_timing_scripts(cmd: list[str]) -> None:
                 if event == b"Starting":
                     started[script] = now
                 elif script in started:
-                    name = script.decode(errors="replace").removeprefix("/usr/share/omarchy/install/")
+                    name = script.decode(errors="replace").removeprefix("/usr/share/sigmaos/install/")
                     info(f"[step] {name}: {now - started.pop(script):.6f}s")
         except BaseException:
             proc.kill()
@@ -2415,9 +2415,9 @@ def _run_timing_scripts(cmd: list[str]) -> None:
 def _run_target_setup_command(ctx: InstallContext, cmd: list[str], *, user: str | None = None,
                               private_mounts: bool = False) -> None:
     _prepare_target_setup(ctx)
-    omarchy_start_time, omarchy_start_epoch = _ensure_finalizer_log_started(ctx)
+    sigmaos_start_time, sigmaos_start_epoch = _ensure_finalizer_log_started(ctx)
 
-    target_log = ctx.target / "var" / "log" / "omarchy-install.log"
+    target_log = ctx.target / "var" / "log" / "sigmaos-install.log"
     target_log.parent.mkdir(parents=True, exist_ok=True)
     target_log.touch(exist_ok=True)
     target_log.chmod(0o666)
@@ -2432,24 +2432,24 @@ def _run_target_setup_command(ctx: InstallContext, cmd: list[str], *, user: str 
 
     mirror_channel = _read_sigmaos_mirror()
     env_extras = [
-        "OMARCHY_PATH=/usr/share/omarchy",
-        "OMARCHY_INSTALL=/usr/share/omarchy/install",
-        "SIGMAOS_PATH=/usr/share/omarchy",
-        "SIGMAOS_INSTALL=/usr/share/omarchy/install",
+        "SIGMAOS_PATH=/usr/share/sigmaos",
+        "SIGMAOS_INSTALL=/usr/share/sigmaos/install",
+        "SIGMAOS_PATH=/usr/share/sigmaos",
+        "SIGMAOS_INSTALL=/usr/share/sigmaos/install",
         f"SIGMAOS_INSTALL_USER={ctx.username}",
-        f"OMARCHY_INSTALL_USER={ctx.username}",
-        f"SIGMAOS_START_TIME={omarchy_start_time}",
-        f"SIGMAOS_START_EPOCH={omarchy_start_epoch}",
+        f"SIGMAOS_INSTALL_USER={ctx.username}",
+        f"SIGMAOS_START_TIME={sigmaos_start_time}",
+        f"SIGMAOS_START_EPOCH={sigmaos_start_epoch}",
         f"SIGMAOS_MIRROR={mirror_channel}",
         f"SIGMAOS_ISO_REF={_iso_ref()}",
-        f"SIGMAOS_RUNTIME_PACKAGE={_omarchy_runtime_package()}",
-        f"SIGMAOS_SETTINGS_PACKAGE={_omarchy_settings_package()}",
-        f"SIGMAOS_NVIM_PACKAGE={_omarchy_nvim_package()}",
-        "SIGMAOS_INSTALL_LOG_FILE=/var/log/omarchy-install.log",
+        f"SIGMAOS_RUNTIME_PACKAGE={_sigmaos_runtime_package()}",
+        f"SIGMAOS_SETTINGS_PACKAGE={_sigmaos_settings_package()}",
+        f"SIGMAOS_NVIM_PACKAGE={_sigmaos_nvim_package()}",
+        "SIGMAOS_INSTALL_LOG_FILE=/var/log/sigmaos-install.log",
         "SIGMAOS_LOG_TO_STDOUT=1",
         # The install must not wait on a network it may not have. mise reshim
         # resolves the version list of every tool declared in
-        # /etc/mise/conf.d/omarchy-tools.toml, all of them version = "latest":
+        # /etc/mise/conf.d/sigmaos-tools.toml, all of them version = "latest":
         # offline, each lookup waits out mise's HTTP timeout before falling
         # back, and the user finalizer measured 40.10 s that way (five tools at
         # 20 s) on a 65 s install. The tools are lazy, so reshim only needs the
@@ -2496,12 +2496,12 @@ def _run_target_setup_command(ctx: InstallContext, cmd: list[str], *, user: str 
 
 def run_system_finalizer(ctx: InstallContext) -> None:
     if ctx.defer_provisioning:
-        cmd = ["/usr/bin/omarchy-apply-system", "--defer-provisioning", "--first-install"]
+        cmd = ["/usr/bin/sigmaos-apply-system", "--defer-provisioning", "--first-install"]
     else:
-        cmd = ["/usr/bin/omarchy-apply-system", "--install-user", ctx.username, "--first-install"]
+        cmd = ["/usr/bin/sigmaos-apply-system", "--install-user", ctx.username, "--first-install"]
 
     # On aarch64 the runtime runs pacman-key --init and --populate on the
-    # target (omarchy's install/post-install/pacman.sh). Two pacman-keys on
+    # target (sigmaos's install/post-install/pacman.sh). Two pacman-keys on
     # one gnupg dir break each other's writes, so the keyring unit finishes
     # first; on x86_64 it keeps running alongside.
     if platform.machine() == "aarch64":
@@ -2516,10 +2516,10 @@ def run_system_finalizer(ctx: InstallContext) -> None:
 
 # ─────────────────────────────────────────────────────────────────────────────
 # stage_provisioning_state: produce the on-disk "provisioning state" the runtime's first-boot
-# setup (omarchy-provision-owner) and factory reset (omarchy-system-factory-reset) consume.
+# setup (sigmaos-provision-owner) and factory reset (sigmaos-system-factory-reset) consume.
 #
-# When the ISO bundles Node (a runtime from before Omarchy installed Node
-# lazily), every install keeps it in /var/lib/omarchy/provisioning/packages:
+# When the ISO bundles Node (a runtime from before SigmaOS installed Node
+# lazily), every install keeps it in /var/lib/sigmaos/provisioning/packages:
 # that runtime's first-boot setup and factory reset finalize a user offline
 # from there, after /opt/packages is gone. Deferred-provisioning installs
 # additionally arm the first-boot setup service and, on encrypted targets,
@@ -2531,9 +2531,9 @@ def run_system_finalizer(ctx: InstallContext) -> None:
 # keyfile land in the final UKI build.
 # ─────────────────────────────────────────────────────────────────────────────
 
-PROVISION_STATE_DIR = "var/lib/omarchy/provisioning"
-PROVISION_KEYFILE = "etc/omarchy/provisioning.key"
-PROVISION_KEY_DROPIN = "etc/mkinitcpio.conf.d/99-omarchy-provisioning-key.conf"
+PROVISION_STATE_DIR = "var/lib/sigmaos/provisioning"
+PROVISION_KEYFILE = "etc/sigmaos/provisioning.key"
+PROVISION_KEY_DROPIN = "etc/mkinitcpio.conf.d/99-sigmaos-provisioning-key.conf"
 NODE_PACKAGES_DIR = Path("/opt/packages")
 
 
@@ -2549,26 +2549,26 @@ def stage_provisioning_state(ctx: InstallContext) -> None:
     if not ctx.defer_provisioning:
         return
 
-    service_src = ctx.target / "usr/share/omarchy/install/provisioning/omarchy-provision-owner.service"
-    setup_bin = ctx.target / "usr/bin/omarchy-provision-owner"
+    service_src = ctx.target / "usr/share/sigmaos/install/provisioning/sigmaos-provision-owner.service"
+    setup_bin = ctx.target / "usr/bin/sigmaos-provision-owner"
     if not service_src.exists() or not setup_bin.exists():
         raise RuntimeError(
-            "deferred-provisioning install requested, but the installed Omarchy runtime does not ship "
-            "first-boot setup (omarchy-provision-owner + install/provisioning/omarchy-provision-owner.service). "
+            "deferred-provisioning install requested, but the installed SigmaOS runtime does not ship "
+            "first-boot setup (sigmaos-provision-owner + install/provisioning/sigmaos-provision-owner.service). "
             "Update the runtime package this ISO bundles before installing in deferred provisioning."
         )
 
     info("› arming first-boot setup")
     (provisioning_dir / "pending").touch()
 
-    unit_dst = ctx.target / "etc/systemd/system/omarchy-provision-owner.service"
+    unit_dst = ctx.target / "etc/systemd/system/sigmaos-provision-owner.service"
     unit_dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(service_src, unit_dst)
     wants_dir = ctx.target / "etc/systemd/system/multi-user.target.wants"
     wants_dir.mkdir(parents=True, exist_ok=True)
-    link = wants_dir / "omarchy-provision-owner.service"
+    link = wants_dir / "sigmaos-provision-owner.service"
     link.unlink(missing_ok=True)
-    link.symlink_to("/etc/systemd/system/omarchy-provision-owner.service")
+    link.symlink_to("/etc/systemd/system/sigmaos-provision-owner.service")
 
     if _provision_install_encrypted(ctx):
         _stage_provisioning_luks_unlock(ctx, provisioning_dir)
@@ -2577,23 +2577,23 @@ def stage_provisioning_state(ctx: InstallContext) -> None:
 
 
 # An OEM's bundle, checked when the ISO was built (builder/oem-bundle.py). What
-# first-boot setup shows the owner goes to /etc/omarchy/oem, where the
+# first-boot setup shows the owner goes to /etc/sigmaos/oem, where the
 # runtime's install/provisioning/oem.sh reads it; the scripts run as root in
 # the new system. Both land before the factory snapshot, so a factory reset
 # returns to the machine as the OEM set it up, agreement included.
-OEM_TARGET_DIR = "etc/omarchy/oem"
+OEM_TARGET_DIR = "etc/sigmaos/oem"
 OEM_SETUP_FILES = ("oem.json", "logo.txt", "eula.txt")
-OEM_SCRIPTS_TARGET_DIR = "var/lib/omarchy/oem-setup"
+OEM_SCRIPTS_TARGET_DIR = "var/lib/sigmaos/oem-setup"
 
 
 def _stage_oem_bundle(ctx: InstallContext) -> None:
     if ctx.oem_dir is None or not (ctx.oem_dir / "oem.json").is_file():
         return
 
-    runtime = ctx.target / "usr/share/omarchy/install/provisioning/oem.sh"
+    runtime = ctx.target / "usr/share/sigmaos/install/provisioning/oem.sh"
     if not runtime.exists():
         raise RuntimeError(
-            "this ISO carries an OEM's branding and agreement, but the installed Omarchy runtime "
+            "this ISO carries an OEM's branding and agreement, but the installed SigmaOS runtime "
             "does not ship install/provisioning/oem.sh to show them at first boot. "
             "Update the runtime package this ISO bundles."
         )
@@ -2690,15 +2690,15 @@ def _stage_provisioning_luks_unlock(ctx: InstallContext, provisioning_dir) -> No
     keyfile.write_text(password)
     keyfile.chmod(0o600)
 
-    cmdline_dropin = ctx.target / "etc/limine-entry-tool.d/99-omarchy-provisioning-unlock.conf"
+    cmdline_dropin = ctx.target / "etc/limine-entry-tool.d/99-sigmaos-provisioning-unlock.conf"
     cmdline_dropin.parent.mkdir(parents=True, exist_ok=True)
     cmdline_dropin.write_text(
-        'KERNEL_CMDLINE[default]+=" cryptkey=rootfs:/etc/omarchy/provisioning.key"\n'
+        'KERNEL_CMDLINE[default]+=" cryptkey=rootfs:/etc/sigmaos/provisioning.key"\n'
     )
 
     files_dropin = ctx.target / PROVISION_KEY_DROPIN
     files_dropin.parent.mkdir(parents=True, exist_ok=True)
-    files_dropin.write_text("FILES+=(/etc/omarchy/provisioning.key)\n")
+    files_dropin.write_text("FILES+=(/etc/sigmaos/provisioning.key)\n")
 
 
 def _initramfs_carries_provisioning_key(target: Path) -> bool:
@@ -2756,11 +2756,11 @@ def _prebuilt_uki_keymap_stale(target: Path) -> str:
     image's UKI, else "".
 
     mkinitcpio's `keymap` hook compiles the keymap named by /etc/vconsole.conf
-    at build time and omarchy_hooks.conf bundles vconsole.conf for Plymouth, so
+    at build time and sigmaos_hooks.conf bundles vconsole.conf for Plymouth, so
     the pre-built UKI is frozen to whatever the image had. configure_keyboard
     writes the user's choice to the target afterwards, which never reaches a
     UKI that is only copied. The LUKS passphrase prompt runs from that
-    initramfs: leaving it stale is upstream omarchy#8196, where a passphrase
+    initramfs: leaving it stale is upstream sigmaos#8196, where a passphrase
     enrolled under AZERTY cannot be typed at a QWERTY prompt and the owner is
     locked out of a fresh install with no recovery but reinstalling. The
     caller writes the choice into the UKI (uki_vconsole.py), or builds one.
@@ -2801,21 +2801,21 @@ def _is_apple_t2_hardware() -> bool:
         return False
 
 
-INITRAMFS_MODULES_CONF = "zz-omarchy-kernel-modules.conf"
+INITRAMFS_MODULES_CONF = "zz-sigmaos-kernel-modules.conf"
 
 
 def _drop_initramfs_modules_the_kernel_lacks(ctx: InstallContext) -> None:
     """Keep mkinitcpio from failing on a module the installed kernel was built
     without.
 
-    The Omarchy settings name modules for the kernels Omarchy ships, thunderbolt
+    The SigmaOS settings name modules for the kernels SigmaOS ships, thunderbolt
     among them. mkinitcpio reports a name it cannot find as an error, and
     limine-mkinitcpio-hook then builds the unified kernel image but does not
     install it: Arch Linux ARM's linux-aarch64 has no thunderbolt module, and
     the machine was left with no kernel to boot. A drop-in that sorts last takes
     the names some installed kernel lacks back out of MODULES, but only while
     mkinitcpio builds for a kernel that lacks them: a T2 Mac carries linux-t2
-    and linux-omarchy, and t2bce_vhci, which the internal keyboard hangs off,
+    and linux-sigmaos, and t2bce_vhci, which the internal keyboard hangs off,
     is only in linux-t2. Dropping it from every image left the LUKS prompt with
     no keyboard.
     """
@@ -2845,20 +2845,20 @@ def _drop_initramfs_modules_the_kernel_lacks(ctx: InstallContext) -> None:
         return
     info(f"› leaving out of the initramfs of a kernel without them: {' '.join(missing)}")
     drop_in.write_text(
-        "# Written by the Omarchy installer. Not every installed kernel has these\n"
+        "# Written by the SigmaOS installer. Not every installed kernel has these\n"
         "# modules, and mkinitcpio fails on a module it cannot find, so each is\n"
         "# left out only of the image for a kernel that lacks it.\n"
-        f"_omarchy_absent=({' '.join(missing)})\n"
-        "_omarchy_kept=()\n"
-        'for _omarchy_module in "${MODULES[@]}"; do\n'
-        '  if [[ " ${_omarchy_absent[*]} " == *" $_omarchy_module "* ]] &&\n'
-        '    ! modinfo -k "${KERNELVERSION:-$(uname -r)}" "$_omarchy_module" &>/dev/null; then\n'
+        f"_sigmaos_absent=({' '.join(missing)})\n"
+        "_sigmaos_kept=()\n"
+        'for _sigmaos_module in "${MODULES[@]}"; do\n'
+        '  if [[ " ${_sigmaos_absent[*]} " == *" $_sigmaos_module "* ]] &&\n'
+        '    ! modinfo -k "${KERNELVERSION:-$(uname -r)}" "$_sigmaos_module" &>/dev/null; then\n'
         "    continue\n"
         "  fi\n"
-        '  _omarchy_kept+=("$_omarchy_module")\n'
+        '  _sigmaos_kept+=("$_sigmaos_module")\n'
         "done\n"
-        'MODULES=("${_omarchy_kept[@]}")\n'
-        "unset _omarchy_absent _omarchy_kept _omarchy_module\n"
+        'MODULES=("${_sigmaos_kept[@]}")\n'
+        "unset _sigmaos_absent _sigmaos_kept _sigmaos_module\n"
     )
 
 
@@ -2936,7 +2936,7 @@ def finalize_limine_boot(ctx: InstallContext) -> None:
 
     # The pre-built UKI was made before any hardware script ran. nvidia.sh and
     # fix-t2.sh add early-loading modules (MODULES+= in mkinitcpio.conf.d), and
-    # a UKI without them is not what omarchy configured: on an NVIDIA machine
+    # a UKI without them is not what sigmaos configured: on an NVIDIA machine
     # it carries nouveau, no nvidia module and none of nvidia-utils' nouveau
     # blacklist. Such a machine gets its UKIs built here, the way upstream
     # builds them for everyone; the pre-built one stays the fast path for
@@ -2973,7 +2973,7 @@ def finalize_limine_boot(ctx: InstallContext) -> None:
              "building the UKI on this machine so its initramfs carries it")
     skip_prebuilt = bool(added_modules) or (bool(stale_keymap) and not keymap_fits) or provisioning_key
 
-    # A selected kernel other than the image's boots first, as in omarchy's own
+    # A selected kernel other than the image's boots first, as in sigmaos's own
     # kernel migration. Written before any UKI is built so the entries sort by it.
     selected = next((k for k in selected_kernels if k != prebuilt_kernel and k in _installed_kernels(ctx)), None)
     if selected:
@@ -3017,7 +3017,7 @@ def finalize_limine_boot(ctx: InstallContext) -> None:
                 info("› WARNING: UKI cmdline not embedded; only the Limine entry can boot it")
         # Register the boot entry in limine.conf, which limine-mkinitcpio
         # would have done after building the UKI. Without it limine.conf has
-        # no Omarchy entry and the firmware menu comes up instead. Mirrors
+        # no SigmaOS entry and the firmware menu comes up instead. Mirrors
         # install_uki() in limine-mkinitcpio-install.
         with _time_step("LIMINE.limine-entry-tool --add-uki (register boot entry)"):
             subprocess.run(
@@ -3032,7 +3032,7 @@ def finalize_limine_boot(ctx: InstallContext) -> None:
         # delta installed it) has the package on disk and every T2 setting
         # written, but no UKI or boot entry for it: it would boot the image's
         # kernel, which has no driver for the T2's keyboard. Build those the
-        # normal way; the selected kernel is put first, as omarchy's own
+        # normal way; the selected kernel is put first, as sigmaos's own
         # kernel migration does.
         extra_kernels = [k for k in _installed_kernels(ctx) if k != prebuilt_kernel]
         for kernel in extra_kernels:
@@ -3050,8 +3050,8 @@ def finalize_limine_boot(ctx: InstallContext) -> None:
         check=False,
         capture_output=True,
     )
-    if "Omarchy" not in limine_conf.read_text():
-        raise RuntimeError(f"{limine_conf} has no Omarchy entry")
+    if "SigmaOS" not in limine_conf.read_text():
+        raise RuntimeError(f"{limine_conf} has no SigmaOS entry")
     # limine-mkinitcpio wrote the entry itself, so its cmdline is checked
     # here. A pre-built UKI's entry comes from limine-entry-tool, and
     # validate_boot checks the cmdline that install ends up with.
@@ -3101,8 +3101,8 @@ def _limine_setting(config_text: str, name: str, fallback: str | None = None) ->
 
 # limine-mkinitcpio names a UKI <prefix>_<kernel>.efi, the prefix being
 # CUSTOM_UKI_NAME when it is lowercase letters and digits, and the machine id
-# otherwise (resolve_uki_prefix in limine-mkinitcpio-install). Omarchy sets it
-# to omarchy. The pre-built UKI is copied under the same name, and
+# otherwise (resolve_uki_prefix in limine-mkinitcpio-install). SigmaOS sets it
+# to sigmaos. The pre-built UKI is copied under the same name, and
 # validate_boot looks for it there; _finish_root_image gave the target its id.
 def _uki_prefix(target: Path, config_text: str) -> str:
     name = _limine_setting(config_text, "CUSTOM_UKI_NAME") or ""
@@ -3128,7 +3128,7 @@ def run_chroot_finalizer(ctx: InstallContext, *, private_mounts: bool = False) -
 
     _run_target_setup_command(
         ctx,
-        ["/usr/bin/omarchy-provision-user", "--force", "--first-install"],
+        ["/usr/bin/sigmaos-provision-user", "--force", "--first-install"],
         user=ctx.username,
         private_mounts=private_mounts,
     )
@@ -3187,7 +3187,7 @@ def _read_sigmaos_mirror() -> str:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# configure_login: seed SDDM's last user/session for the password-only Omarchy
+# configure_login: seed SDDM's last user/session for the password-only SigmaOS
 # greeter. Encrypted installs autologin because the LUKS prompt is the auth
 # boundary; unencrypted installs leave SDDM as the auth screen.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -3195,8 +3195,8 @@ def _read_sigmaos_mirror() -> str:
 def configure_login(ctx: InstallContext) -> None:
     sddm_dir = ctx.target / "etc" / "sddm.conf.d"
     sddm_dir.mkdir(parents=True, exist_ok=True)
-    (sddm_dir / "99-omarchy-login.conf").write_text(
-        "[Theme]\nCurrent=omarchy\n\n"
+    (sddm_dir / "99-sigmaos-login.conf").write_text(
+        "[Theme]\nCurrent=sigmaos\n\n"
         "[Users]\nRememberLastUser=true\nRememberLastSession=true\n"
     )
 
@@ -3205,10 +3205,10 @@ def configure_login(ctx: InstallContext) -> None:
         autologin_conf.write_text(
             "[Autologin]\n"
             f"User={ctx.username}\n"
-            "Session=omarchy.desktop\n"
+            "Session=sigmaos.desktop\n"
         )
     else:
-        # deferred-provisioning installs have no user yet; omarchy-provision-owner writes autologin
+        # deferred-provisioning installs have no user yet; sigmaos-provision-owner writes autologin
         # and SDDM state at first boot once the owner exists.
         autologin_conf.unlink(missing_ok=True)
 
@@ -3216,7 +3216,7 @@ def configure_login(ctx: InstallContext) -> None:
         state_dir = ctx.target / "var" / "lib" / "sddm"
         state_dir.mkdir(parents=True, exist_ok=True)
         (state_dir / "state.conf").write_text(
-            f"[Last]\nSession=omarchy.desktop\nUser={ctx.username}\n"
+            f"[Last]\nSession=sigmaos.desktop\nUser={ctx.username}\n"
         )
         subprocess.run(
             ["arch-chroot", str(ctx.target), "chown", "sddm:sddm",
@@ -3235,7 +3235,7 @@ def configure_login(ctx: InstallContext) -> None:
 
 # ─────────────────────────────────────────────────────────────────────────────
 # configure_ssh_access: make the installed machine reachable over SSH with the
-# keys an autoinstall drive supplied. A stock Omarchy install ships openssh but
+# keys an autoinstall drive supplied. A stock SigmaOS install ships openssh but
 # leaves sshd disabled, and its firewall.sh opens only LocalSend and docker DNS,
 # so all three pieces -- keys, service, firewall -- have to be done here.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -3248,7 +3248,7 @@ def configure_ssh_access(ctx: InstallContext) -> None:
 
     if ctx.defer_provisioning:
         # No user to authorize yet. Stage the keys in provisioning state for
-        # omarchy-provision-owner to install once first boot creates the owner, and
+        # sigmaos-provision-owner to install once first boot creates the owner, and
         # still open the door (sshd + ufw) below.
         info(f"› staging {len(keys)} SSH key(s) for the first-boot user")
         provisioning_dir = ctx.target / PROVISION_STATE_DIR
@@ -3303,7 +3303,7 @@ def configure_ssh_access(ctx: InstallContext) -> None:
 # DEV ONLY (N1x bring-up): only the N1x development ISO carries this script
 # (builder/n1x-dev-ssh), and build_phases lists this phase only when it is
 # there. It authorizes the development key for root on the installed system.
-DEV_SSH_SCRIPT = Path("/usr/local/sbin/omarchy-n1x-dev-ssh")
+DEV_SSH_SCRIPT = Path("/usr/local/sbin/sigmaos-n1x-dev-ssh")
 
 
 def configure_dev_ssh(ctx: InstallContext) -> None:
@@ -3363,7 +3363,7 @@ ConditionPathExists={TAILSCALE_AUTHKEY_TARGET}
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/sh -c 'until tailscale up --auth-key file:{TAILSCALE_AUTHKEY_TARGET}; do sleep 15; done; rm -f {TAILSCALE_AUTHKEY_TARGET}; systemctl disable omarchy-tailscale-join.service'
+ExecStart=/usr/bin/sh -c 'until tailscale up --auth-key file:{TAILSCALE_AUTHKEY_TARGET}; do sleep 15; done; rm -f {TAILSCALE_AUTHKEY_TARGET}; systemctl disable sigmaos-tailscale-join.service'
 
 [Install]
 WantedBy=multi-user.target
@@ -3390,12 +3390,12 @@ def configure_tailscale(ctx: InstallContext) -> None:
     authkey.chmod(0o600)
 
     info("› enabling tailscaled and the first-boot join")
-    unit = ctx.target / "etc" / "systemd" / "system" / "omarchy-tailscale-join.service"
+    unit = ctx.target / "etc" / "systemd" / "system" / "sigmaos-tailscale-join.service"
     unit.parent.mkdir(parents=True, exist_ok=True)
     unit.write_text(TAILSCALE_JOIN_UNIT)
     subprocess.run(
         ["arch-chroot", str(ctx.target), "systemctl", "enable",
-         "tailscaled.service", "omarchy-tailscale-join.service"],
+         "tailscaled.service", "sigmaos-tailscale-join.service"],
         check=True,
     )
 
@@ -3457,8 +3457,8 @@ def validate_boot(ctx: InstallContext) -> None:
     if not limine_conf.exists():
         raise RuntimeError(f"{limine_conf} missing")
     limine_conf_text = limine_conf.read_text()
-    if "Omarchy" not in limine_conf_text:
-        raise RuntimeError(f"{limine_conf} has no Omarchy entry")
+    if "SigmaOS" not in limine_conf_text:
+        raise RuntimeError(f"{limine_conf} has no SigmaOS entry")
 
     _validate_platform_boot_entries(limine_conf_text, _installed_arm_platform(ctx), iso_kernel())
 
@@ -3474,7 +3474,7 @@ def validate_boot(ctx: InstallContext) -> None:
     default_limine = ctx.target / "etc" / "default" / "limine"
     config_text = _limine_combined_config_text(ctx, default_limine.read_text())
     uki_prefix = _uki_prefix(ctx.target, config_text)
-    kernel = storage.get("kernel") or (ctx.user_configuration.get("kernels") or ["linux-omarchy"])[0]
+    kernel = storage.get("kernel") or (ctx.user_configuration.get("kernels") or ["linux-sigmaos"])[0]
 
     if arch.has_uefi():
         limine_binary = esp_mount / boot.get("esp_path", "/EFI/limine").lstrip("/") / boot.get("efi_binary", _default_limine_efi_binary())
@@ -3484,7 +3484,7 @@ def validate_boot(ctx: InstallContext) -> None:
         if _limine_setting(config_text, "ENABLE_UKI", "yes") == "no":
             _validate_linux_boot_entry(esp_mount, limine_conf_text, ctx.encrypt)
         else:
-            # Hardware packages (omarchy-hw-intel-ptl, …) can swap the configured
+            # Hardware packages (sigmaos-hw-intel-ptl, …) can swap the configured
             # kernel out mid-install, so trust what's on disk over what we asked
             # for. But while the configured kernel is installed, require its own
             # UKI: the image always carries the prebuilt stock UKI, which must not
@@ -3585,17 +3585,17 @@ def _base_package_file(share: Path = Path("/usr/share/sigmaos-iso")) -> Path:
     """The default set for the platform this machine is, where the image
     carries one; the plain list for every other machine."""
     detected = hw_platform()
-    platform_list = share / f"omarchy-base.{detected}.packages"
+    platform_list = share / f"sigmaos-base.{detected}.packages"
     if detected and platform_list.is_file():
         return platform_list
-    return share / "omarchy-base.packages"
+    return share / "sigmaos-base.packages"
 
 
 def _platform_delta_packages(target: Path, share: Path = Path("/usr/share/sigmaos-iso")) -> list[str]:
     """What this machine's platform default set adds to the image, which is
     built from the plain set: nothing on a machine without one."""
     base_pkgs_file = _base_package_file(share)
-    if base_pkgs_file.name == "omarchy-base.packages":
+    if base_pkgs_file.name == "sigmaos-base.packages":
         return []
     pkgs: list[str] = []
     for raw in base_pkgs_file.read_text().splitlines():
@@ -3622,7 +3622,7 @@ def _installed_arm_platform(ctx: InstallContext) -> str:
     if platform.machine() != "aarch64":
         return ""
     detected = subprocess.run(
-        ["arch-chroot", str(ctx.target), "omarchy-hw-n1x"],
+        ["arch-chroot", str(ctx.target), "sigmaos-hw-n1x"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     return "n1x" if detected.returncode == 0 else ""
@@ -3653,17 +3653,17 @@ def _validate_platform_boot_entries(limine_conf_text: str, arm_platform: str, ke
 def _validate_linux_boot_entry(esp_mount: Path, config_text: str, encrypted: bool) -> None:
     """Check the kernel and initramfs that limine-entry-tool copied to the ESP."""
     # limine-entry-tool writes an indented //<kernel> entry per kernel under
-    # /+Omarchy; deeper entries belong to snapshots.
+    # /+SigmaOS; deeper entries belong to snapshots.
     entries: list[list[str]] = []
-    in_omarchy = False
+    in_sigmaos = False
     current: list[str] | None = None
     for line in config_text.splitlines():
         header = re.match(r"\s*(/+)\+?(.*)$", line)
         if header:
             depth = len(header.group(1))
             if depth == 1:
-                in_omarchy = header.group(2).startswith("Omarchy")
-            current = [] if in_omarchy and depth == 2 else None
+                in_sigmaos = header.group(2).startswith("SigmaOS")
+            current = [] if in_sigmaos and depth == 2 else None
             if current is not None:
                 entries.append(current)
         elif current is not None:
@@ -3686,7 +3686,7 @@ def _validate_linux_boot_entry(esp_mount: Path, config_text: str, encrypted: boo
         files = [esp_mount / r.removeprefix("boot():").split("#", 1)[0].lstrip("/") for r in kernel + modules]
         if all(path.is_file() and path.stat().st_size for path in files):
             return
-    raise RuntimeError(f"{esp_mount / 'limine.conf'} has no bootable Omarchy Linux entry with a kernel and initramfs")
+    raise RuntimeError(f"{esp_mount / 'limine.conf'} has no bootable SigmaOS Linux entry with a kernel and initramfs")
 
 
 def _validate_uefi_boot_routes(esp_mount: Path, *, loader: str, fallback_is_ours: bool) -> None:
@@ -3713,7 +3713,7 @@ def _validate_uefi_boot_routes(esp_mount: Path, *, loader: str, fallback_is_ours
     fallback_binary = esp_mount / "EFI" / "BOOT" / f"BOOT{_efi_arch_suffix()}.EFI"
     fallback_present = fallback_binary.exists() and fallback_binary.stat().st_size > 0
     has_fallback = fallback_is_ours and fallback_present
-    # Next to another Omarchy, its "Limine" entry says nothing about whether
+    # Next to another SigmaOS, its "Limine" entry says nothing about whether
     # ours survived. If the ESP's GUID cannot be read, an active "Limine"
     # entry that names this loader, or names no path at all, has to do.
     esp = _mounted_partition_guid(esp_mount)
@@ -3744,7 +3744,7 @@ def _validate_uefi_boot_routes(esp_mount: Path, *, loader: str, fallback_is_ours
     if not has_entry and state.get("unreadable"):
         error(
             f"Warning: {no_entry}, so this install has no 'Limine' UEFI boot entry. "
-            f"Omarchy boots from {fallback_binary.name} on its own EFI partition, "
+            f"SigmaOS boots from {fallback_binary.name} on its own EFI partition, "
             "which firmware takes when nothing in NVRAM matches."
         )
         return
@@ -3752,9 +3752,9 @@ def _validate_uefi_boot_routes(esp_mount: Path, *, loader: str, fallback_is_ours
     if not has_entry:
         error(
             "Warning: this firmware discarded the 'Limine' UEFI boot entry during "
-            f"the install. Omarchy still boots from {fallback_binary.name} on its "
+            f"the install. SigmaOS still boots from {fallback_binary.name} on its "
             "own EFI partition. If the machine starts another OS instead, pick the "
-            "Omarchy disk from the firmware boot menu (F11, F12 or Esc on most "
+            "SigmaOS disk from the firmware boot menu (F11, F12 or Esc on most "
             "boards), then move it to the top of the firmware's own boot priority "
             "list. Some AMI/MSI boards ignore the UEFI BootOrder and honour only "
             "that list."
@@ -3796,9 +3796,9 @@ def _validate_provisioning_state(ctx: InstallContext) -> None:
             if laid_down.read_bytes() != bundled.read_bytes():
                 raise RuntimeError(f"OEM install but {laid_down} is no longer the {name} this ISO was built with")
 
-    link = ctx.target / "etc/systemd/system/multi-user.target.wants/omarchy-provision-owner.service"
+    link = ctx.target / "etc/systemd/system/multi-user.target.wants/sigmaos-provision-owner.service"
     if not link.is_symlink():
-        raise RuntimeError("deferred-provisioning install but omarchy-provision-owner.service is not enabled")
+        raise RuntimeError("deferred-provisioning install but sigmaos-provision-owner.service is not enabled")
 
     if _provision_install_encrypted(ctx):
         for required in (provisioning_dir / "luks-key", ctx.target / PROVISION_KEYFILE):
@@ -3825,10 +3825,10 @@ def _assert_boot_hooks_restored(ctx: InstallContext) -> None:
         path = hooks_dir / name
         if _is_devnull_symlink(path):
             raise RuntimeError(f"{path} is still masked to /dev/null")
-        backup = hooks_dir / f"{name}.omarchy-backup"
+        backup = hooks_dir / f"{name}.sigmaos-backup"
         if backup.exists() or backup.is_symlink():
             raise RuntimeError(f"{backup} left behind by the install-time hook mask")
-        # limine-mkinitcpio-hook is a hard dependency of the Omarchy runtime
+        # limine-mkinitcpio-hook is a hard dependency of the SigmaOS runtime
         # package, so the real hook is on disk before the mask ever goes up and
         # must be on disk again now.
         if not path.is_file():
@@ -3902,7 +3902,7 @@ def _validate_pre_mounted_filesystems(ctx: InstallContext) -> None:
 # create_factory_snapshot: read-only snapshot of @ kept at the btrfs top level
 # as @factory — outside snapper's .snapshots, so cleanup timers and the Limine
 # snapshot menu never touch it. Zero bytes at creation; grows only with drift.
-# Taken at the end of every install, it is what makes omarchy-system-factory-reset a
+# Taken at the end of every install, it is what makes sigmaos-system-factory-reset a
 # true factory reset.
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -3992,14 +3992,14 @@ def create_factory_snapshot(ctx: InstallContext) -> None:
 # The mkinitcpio/cmdline drop-ins go with the keyfile — a reset rebuild would
 # otherwise fail on FILES pointing at a scrubbed path.
 FACTORY_SCRUB_PATHS = (
-    "var/lib/omarchy/provisioning/authorized_keys",
-    "var/lib/omarchy/provisioning/luks-key",
-    "etc/omarchy/provisioning.key",
-    "etc/limine-entry-tool.d/99-omarchy-provisioning-unlock.conf",
-    "etc/mkinitcpio.conf.d/99-omarchy-provisioning-key.conf",
+    "var/lib/sigmaos/provisioning/authorized_keys",
+    "var/lib/sigmaos/provisioning/luks-key",
+    "etc/sigmaos/provisioning.key",
+    "etc/limine-entry-tool.d/99-sigmaos-provisioning-unlock.conf",
+    "etc/mkinitcpio.conf.d/99-sigmaos-provisioning-key.conf",
     "etc/tailscale/authkey",
-    "etc/systemd/system/omarchy-tailscale-join.service",
-    "etc/systemd/system/multi-user.target.wants/omarchy-tailscale-join.service",
+    "etc/systemd/system/sigmaos-tailscale-join.service",
+    "etc/systemd/system/multi-user.target.wants/sigmaos-tailscale-join.service",
 )
 
 
@@ -4077,12 +4077,12 @@ def cleanup_protected_state(ctx: InstallContext) -> None:
         return
 
     # Swapoff, umount -R, and close of the mappers the mounts were backed by;
-    # shared with the dashboard's pre-reboot release. omarchy_root is named
+    # shared with the dashboard's pre-reboot release. sigmaos_root is named
     # explicitly because a failure between luksOpen and mount leaves it open
     # with nothing in the mount table for the release to see. On failure the
     # script names the holders on stderr; surface that in the install log.
     result = subprocess.run(
-        ["omarchy-release-install-target", str(ctx.target), "omarchy_root"],
+        ["sigmaos-release-install-target", str(ctx.target), "sigmaos_root"],
         check=False,
         capture_output=True,
         text=True,

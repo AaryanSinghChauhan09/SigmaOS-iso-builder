@@ -131,8 +131,8 @@ class OemConfiguratorTest(unittest.TestCase):
 language=en
 iso_arch=x86_64
 limine_efi_binary=limine_x64.efi
-SIGMAOS_RUNTIME_PACKAGE=omarchy
-SIGMAOS_SETTINGS_PACKAGE=omarchy-settings
+SIGMAOS_RUNTIME_PACKAGE=sigmaos
+SIGMAOS_SETTINGS_PACKAGE=sigmaos-settings
 archinstall_custom_servers='{{"url":"https://example.invalid/$repo/os/$arch"}}'
 wait_for_stable_terminal() {{ :; }}
 i18n_console_font() {{ :; }}
@@ -146,7 +146,7 @@ keyboard_form() {{ exit 99; }}
 user_step() {{ exit 99; }}
 disk_form() {{ exit 99; }}
 confirm_disk_overwrite() {{ exit 99; }}
-detect_kernel() {{ echo linux-omarchy; }}
+detect_kernel() {{ echo linux-sigmaos; }}
 python3() {{ echo /dev/nvme0n1; return {selection_status}; }}
 lsblk() {{ echo 137438953472; }}
 write_user_files() {{ echo "$encrypt_installation" >user_encrypt_installation.txt; echo '{{"users":[]}}' >user_credentials.json; }}
@@ -160,14 +160,14 @@ write_user_files() {{ echo "$encrypt_installation" >user_encrypt_installation.tx
             result = self.run_configurator(directory)
             self.assertEqual(result.returncode, 0, result.stderr)
             config = json.loads((directory / "user_configuration.json").read_text())
-            self.assertTrue(config["omarchy_install"]["defer_provisioning"])
-            self.assertEqual(config["omarchy_install"]["mode"], "full_disk")
+            self.assertTrue(config["sigmaos_install"]["defer_provisioning"])
+            self.assertEqual(config["sigmaos_install"]["mode"], "full_disk")
             target = config["disk_config"]["device_modifications"][0]
             self.assertEqual(target["device"], "/dev/nvme0n1")
             self.assertTrue(target["wipe"])
             self.assertEqual(config["disk_config"]["disk_encryption"]["encryption_type"], "luks")
             self.assertNotIn("encryption_password", config["disk_config"]["disk_encryption"])
-            self.assertEqual(config["hostname"], "omarchy")
+            self.assertEqual(config["hostname"], "sigmaos")
             self.assertEqual(config["timezone"], "UTC")
 
     def test_missing_oem_marker_or_failed_disk_selection_writes_no_configuration(self):

@@ -23,26 +23,26 @@ ROOT_CMDLINE = (
     "zswap.enabled=0 rootflags=subvol=@ rw rootfstype=btrfs"
 )
 PLAIN_ROOT_CMDLINE = "root=PARTUUID=f073914b-b386-4b56-b181-61ea375509ee zswap.enabled=0 rootflags=subvol=@ rw rootfstype=btrfs"
-KERNEL = "linux-omarchy"
+KERNEL = "linux-sigmaos"
 NORMAL_CMDLINE = (
     " quiet splash loglevel=0 console=tty0 acpi=nospcr loglevel=7 systemd.show_status=1 "
     f"initramfs_async=0 {ROOT_CMDLINE}"
 )
 
 
-# Shaped like the limine.conf limine-entry-tool writes for linux-omarchy.
+# Shaped like the limine.conf limine-entry-tool writes for linux-sigmaos.
 def limine_conf(normal_cmdline=NORMAL_CMDLINE):
     return f"""\
 timeout: 3
 default_entry: 2
 
-/+Omarchy
-comment: Omarchy
-  //linux-omarchy
-  comment: Kernel version: 7.2.8-8-omarchy
-  comment: kernel-id=linux-omarchy
+/+SigmaOS
+comment: SigmaOS
+  //linux-sigmaos
+  comment: Kernel version: 7.2.8-8-sigmaos
+  comment: kernel-id=linux-sigmaos
   protocol: efi
-  path: boot():/EFI/Linux/omarchy_linux-omarchy.efi#1ebecba8
+  path: boot():/EFI/Linux/sigmaos_linux-sigmaos.efi#1ebecba8
   cmdline: {normal_cmdline}
 
 /EFI fallback
@@ -57,7 +57,7 @@ class PlatformKernelTest(unittest.TestCase):
         configurator = (ROOT / "configs/airootfs/root/configurator").read_text()
         probe = re.search(r"^detect_kernel\(\) \{\n.*?^\}", configurator, re.M | re.S)
         self.assertIsNotNone(probe)
-        for arch, kernel, expected in [("aarch64", KERNEL, KERNEL), ("x86_64", "", "linux-omarchy")]:
+        for arch, kernel, expected in [("aarch64", KERNEL, KERNEL), ("x86_64", "", "linux-sigmaos")]:
             with self.subTest(arch=arch):
                 result = subprocess.run(
                     ["bash", "-c", f"lspci() {{ :; }}\niso_arch={arch}\niso_kernel={kernel}\n"
@@ -72,11 +72,11 @@ class PlatformKernelTest(unittest.TestCase):
 
     def test_no_platform_kernel_keeps_x86_default(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(context._default_kernel(Path(tmp), platform_kernel=""), "linux-omarchy")
+            self.assertEqual(context._default_kernel(Path(tmp), platform_kernel=""), "linux-sigmaos")
 
     def test_kernel_file(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "omarchy_kernel"
+            path = Path(tmp) / "sigmaos_kernel"
             self.assertEqual(context.iso_kernel(path), "")
             path.write_text(f"{KERNEL}\n")
             self.assertEqual(context.iso_kernel(path), KERNEL)
@@ -84,7 +84,7 @@ class PlatformKernelTest(unittest.TestCase):
     def test_platform_detector(self):
         # x86_64 images carry no detector, and one that cannot tell names nothing.
         with tempfile.TemporaryDirectory() as tmp:
-            detector = Path(tmp) / "omarchy-hw-platform"
+            detector = Path(tmp) / "sigmaos-hw-platform"
             self.assertEqual(context.hw_platform(detector), "")
             detector.write_text("echo aarch64-qualcomm\n")
             self.assertEqual(context.hw_platform(detector), "aarch64-qualcomm")
@@ -122,7 +122,7 @@ class N1xLimineContractTest(unittest.TestCase):
         self.validate(limine_conf(normal_cmdline=ROOT_CMDLINE), "")
 
     def test_entry_without_panel_console_fails(self):
-        with self.assertRaisesRegex(RuntimeError, "linux-omarchy lacks console=tty0"):
+        with self.assertRaisesRegex(RuntimeError, "linux-sigmaos lacks console=tty0"):
             self.validate(limine_conf(normal_cmdline=f"quiet splash acpi=nospcr {ROOT_CMDLINE}"), "n1x")
 
     def test_entry_without_nospcr_fails(self):
@@ -189,11 +189,11 @@ class Aarch64ConsoleTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         target = Path(tmp.name)
-        templates = target / "usr/share/omarchy/default/limine"
+        templates = target / "usr/share/sigmaos/default/limine"
         templates.mkdir(parents=True)
         (templates / "default.conf").write_text('KERNEL_CMDLINE[default]="@@CMDLINE@@"\nESP_PATH="/boot"\n')
         (templates / "limine.conf").write_text("timeout: 3\n")
-        ctx = types.SimpleNamespace(target=target, omarchy_path=target / "omarchy")
+        ctx = types.SimpleNamespace(target=target, sigmaos_path=target / "sigmaos")
         # luks_tuning needs archinstall, which only the live ISO has. A plain
         # root, which it passes through unchanged: the console drop-in does not
         # depend on encryption, and an encrypted cmdline needs the rd.luks.name=
@@ -219,21 +219,21 @@ class PlatformPackageListTest(unittest.TestCase):
     def chosen(self, detected, *shipped):
         with tempfile.TemporaryDirectory() as tmp:
             share = Path(tmp)
-            for name in ("omarchy-base.packages", *shipped):
+            for name in ("sigmaos-base.packages", *shipped):
                 (share / name).write_text("")
             with mock.patch.object(phases_impl, "hw_platform", return_value=detected):
                 return phases_impl._base_package_file(share).name
 
     def test_a_platform_gets_its_own_set(self):
         self.assertEqual(
-            self.chosen("aarch64-qualcomm", "omarchy-base.aarch64-qualcomm.packages", "omarchy-base.aarch64-n1x.packages"),
-            "omarchy-base.aarch64-qualcomm.packages",
+            self.chosen("aarch64-qualcomm", "sigmaos-base.aarch64-qualcomm.packages", "sigmaos-base.aarch64-n1x.packages"),
+            "sigmaos-base.aarch64-qualcomm.packages",
         )
 
     def test_any_other_machine_gets_the_plain_set(self):
-        self.assertEqual(self.chosen("aarch64", "omarchy-base.aarch64-n1x.packages"), "omarchy-base.packages")
-        self.assertEqual(self.chosen("aarch64-gb10", "omarchy-base.aarch64-n1x.packages"), "omarchy-base.packages")
-        self.assertEqual(self.chosen(""), "omarchy-base.packages")
+        self.assertEqual(self.chosen("aarch64", "sigmaos-base.aarch64-n1x.packages"), "sigmaos-base.packages")
+        self.assertEqual(self.chosen("aarch64-gb10", "sigmaos-base.aarch64-n1x.packages"), "sigmaos-base.packages")
+        self.assertEqual(self.chosen(""), "sigmaos-base.packages")
 
     # The progress bar counts toward the set the machine really gets.
     def expected(self, detected):
@@ -253,8 +253,8 @@ class PlatformPackageListTest(unittest.TestCase):
     def delta(self, detected, platform_set, in_image):
         with tempfile.TemporaryDirectory() as tmp:
             share = Path(tmp)
-            (share / "omarchy-base.packages").write_text("hyprland\n")
-            (share / "omarchy-base.aarch64-n1x.packages").write_text(platform_set)
+            (share / "sigmaos-base.packages").write_text("hyprland\n")
+            (share / "sigmaos-base.aarch64-n1x.packages").write_text(platform_set)
             with mock.patch.object(phases_impl, "hw_platform", return_value=detected), \
                     mock.patch.object(phases_impl.arch, "target_missing_packages", create=True,
                                       side_effect=lambda _target, names: [n for n in names if n not in in_image]):
@@ -304,7 +304,7 @@ class N1xHardwareGateTest(unittest.TestCase):
         platform, run = self.installed_platform(0)
         self.assertEqual(platform, "n1x")
         run.assert_called_once()
-        self.assertEqual(run.call_args.args[0], ["arch-chroot", "/mnt", "omarchy-hw-n1x"])
+        self.assertEqual(run.call_args.args[0], ["arch-chroot", "/mnt", "sigmaos-hw-n1x"])
 
     def test_other_hardware_is_not(self):
         self.assertEqual(self.installed_platform(1)[0], "")
@@ -321,9 +321,9 @@ class PlatformLayerTest(unittest.TestCase):
     def test_layer_is_found_by_the_machines_platform(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
-            (directory / "omarchy-layer.aarch64-n1x.tar.zst").write_bytes(b"")
+            (directory / "sigmaos-layer.aarch64-n1x.tar.zst").write_bytes(b"")
             for detected, expected in [
-                ("aarch64-n1x", directory / "omarchy-layer.aarch64-n1x.tar.zst"),
+                ("aarch64-n1x", directory / "sigmaos-layer.aarch64-n1x.tar.zst"),
                 ("aarch64-qualcomm", None),
                 ("aarch64", None),
                 ("", None),
@@ -347,7 +347,7 @@ class PlatformLayerTest(unittest.TestCase):
                 "%NAME%\nnvidia-utils\n\n%VERSION%\n615.78.08-3\n")
             (built / "usr/lib").mkdir(parents=True)
             (built / "usr/lib/libnvidia-glcore.so.615.78.08").write_text("lib")
-            layer = tmp / "omarchy-layer.aarch64-n1x.tar.zst"
+            layer = tmp / "sigmaos-layer.aarch64-n1x.tar.zst"
             subprocess.run(["tar", "--zstd", "-cf", str(layer), "-C", str(built), "."], check=True)
 
             target = tmp / "target"

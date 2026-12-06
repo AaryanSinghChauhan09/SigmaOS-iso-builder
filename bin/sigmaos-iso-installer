@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Preview the shipped Omarchy installer dashboard without building an ISO.
+# Preview the shipped SigmaOS installer dashboard without building an ISO.
 set -euo pipefail
 
 # The dashboard drives the package phase from the target's pacman database, so
@@ -57,7 +57,7 @@ simulate_install() {
     "Starting installation" 0.5
     "Preparing live environment" 0.8
     "Preparing install target" 0.3
-    "Installing Arch + Omarchy" 5.0
+    "Installing Arch + SigmaOS" 5.0
     "Configuring system" 1.2
     "Finalizing Limine boot" 1.0
     "Finalizing user" 1.0
@@ -74,7 +74,7 @@ simulate_install() {
     phase_started_at="$EPOCHREALTIME"
     write_simulation_state "$state_file" "$started_at" "$phase_started_at" \
       "$phase" "$target" "$index" "$total"
-    if [[ $phase == "Installing Arch + Omarchy" ]]; then
+    if [[ $phase == "Installing Arch + SigmaOS" ]]; then
       simulate_packages "$db" "$duration" "$PREVIEW_PACKAGES"
     else
       sleep "$duration"
@@ -99,24 +99,24 @@ if (( $# > 0 )); then
 fi
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-dashboard="$repo_root/configs/airootfs/usr/local/bin/omarchy-install-dashboard"
+dashboard="$repo_root/configs/airootfs/usr/local/bin/sigmaos-install-dashboard"
 
 if [[ ! -x $dashboard ]]; then
   echo "Installer dashboard is not executable: $dashboard" >&2
   exit 1
 fi
 
-if [[ -z ${OMARCHY_PATH:-} ]]; then
-  for candidate in "$repo_root/../omarchy" /usr/share/omarchy; do
+if [[ -z ${SIGMAOS_PATH:-} ]]; then
+  for candidate in "$repo_root/../sigmaos" /usr/share/sigmaos; do
     if [[ -f $candidate/logo.txt ]]; then
-      export OMARCHY_PATH="$candidate"
+      export SIGMAOS_PATH="$candidate"
       break
     fi
   done
 fi
 
-if [[ -z ${OMARCHY_PATH:-} || ! -f $OMARCHY_PATH/logo.txt ]]; then
-  echo "Unable to find Omarchy logo.txt; set OMARCHY_PATH to an Omarchy checkout." >&2
+if [[ -z ${SIGMAOS_PATH:-} || ! -f $SIGMAOS_PATH/logo.txt ]]; then
+  echo "Unable to find SigmaOS logo.txt; set SIGMAOS_PATH to a SigmaOS checkout." >&2
   exit 1
 fi
 

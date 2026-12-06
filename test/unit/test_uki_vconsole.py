@@ -2,7 +2,7 @@
 
 Its initramfs is built with the image and comes up in us. The disk password
 prompt runs from it, so an install on another layout either has that layout
-in the initramfs or locks its owner out (upstream omarchy#8196). Building a
+in the initramfs or locks its owner out (upstream sigmaos#8196). Building a
 UKI for it on the target costs 4.7 s; the image reserves room instead, and
 the installer writes the install's keyboard settings into it. Tested here:
 the write is in place and only where the room is, it refuses instead of
@@ -163,17 +163,17 @@ class InstallTest(unittest.TestCase):
         target = Path(self.enterContext(tempfile.TemporaryDirectory()))
         for path, text in {
             "usr/bin/limine-update": "",
-            "etc/default/limine": 'ESP_PATH="/boot"\nCUSTOM_UKI_NAME="omarchy"\nKERNEL_CMDLINE[default]+="root=UUID=x rw"\n',
+            "etc/default/limine": 'ESP_PATH="/boot"\nCUSTOM_UKI_NAME="sigmaos"\nKERNEL_CMDLINE[default]+="root=UUID=x rw"\n',
             "etc/snapper/configs/root": "",
-            "boot/limine.conf": "/+Omarchy\n",
-            "var/lib/sigmaos-iso/prebuilt-uki.kernel": "linux-omarchy\n",
+            "boot/limine.conf": "/+SigmaOS\n",
+            "var/lib/sigmaos-iso/prebuilt-uki.kernel": "linux-sigmaos\n",
             "var/lib/sigmaos-iso/prebuilt-uki.keymap": "\n",
             "etc/vconsole.conf": UK,
         }.items():
             (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_text(text)
         (target / "var/lib/sigmaos-iso/prebuilt-uki.efi").write_bytes(uki)
-        esp_uki = target / "boot/EFI/Linux/omarchy_linux-omarchy.efi"
+        esp_uki = target / "boot/EFI/Linux/sigmaos_linux-sigmaos.efi"
         ran, hashed = [], []
 
         def run(cmd, **_kwargs):
@@ -182,7 +182,7 @@ class InstallTest(unittest.TestCase):
                 hashed.append(esp_uki.read_bytes())
             return types.SimpleNamespace(returncode=0, stdout="", stderr="")
 
-        ctx = types.SimpleNamespace(target=target, user_configuration={"kernels": ["linux-omarchy"]})
+        ctx = types.SimpleNamespace(target=target, user_configuration={"kernels": ["linux-sigmaos"]})
         with mock.patch.object(phases_impl.subprocess, "run", run), \
              mock.patch.object(phases_impl, "arch", types.SimpleNamespace(has_uefi=lambda: True)), \
              mock.patch.object(phases_impl, "info", lambda *_: None), \

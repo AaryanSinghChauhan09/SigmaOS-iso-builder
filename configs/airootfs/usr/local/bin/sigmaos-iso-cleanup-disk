@@ -4,7 +4,7 @@
 # while anything still holds it. Idempotent — called once per install attempt
 # from the orchestrator's prepare_live phase.
 #
-# A disk that has had a life before Omarchy arrives with that life switched on:
+# A disk that has had a life before SigmaOS arrives with that life switched on:
 # the live ISO's udev assembles an old RAID member and activates an old LVM
 # volume group the moment the disk appears. Anything left holding a partition
 # keeps the kernel on the old partition table, and archinstall's partprobe logs

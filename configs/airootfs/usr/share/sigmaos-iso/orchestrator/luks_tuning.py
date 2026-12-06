@@ -41,15 +41,15 @@ CMDLINE_OPTIONS = "allow-discards,no-read-workqueue"
 
 
 def _unlock(self: Luks2, key_file: Path | None = None) -> None:
-    debug(f"Unlocking luks2 device (omarchy tuning): {self.luks_dev_path}")
+    debug(f"Unlocking luks2 device (sigmaos tuning): {self.luks_dev_path}")
     if not self.mapper_name:
         raise ValueError("mapper name missing")
     if self.is_unlocked():
         debug(f"{self.mapper_name} is already open; not deriving the key again")
         return
     # The volume key the format just used, when this is the open after it.
-    volume_key = getattr(self, "omarchy_volume_key", None)
-    self.omarchy_volume_key = None
+    volume_key = getattr(self, "sigmaos_volume_key", None)
+    self.sigmaos_volume_key = None
     if volume_key is not None:
         key_file_arg, passphrase = ["--volume-key-file", str(volume_key)], None
     else:
@@ -141,7 +141,7 @@ def _with_calibration(original_encrypt):
         finally:
             luks.run = original_run
         # For the unlock that follows on this handler, which removes it.
-        self.omarchy_volume_key = volume_key
+        self.sigmaos_volume_key = volume_key
         return result
     return encrypt
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Acceptance test harness: boots an Omarchy ISO in a headless QEMU VM and
+# Acceptance test harness: boots a SigmaOS ISO in a headless QEMU VM and
 # drives the real interactive install flow the way a user would — reading
 # each screen through QMP screendumps + OCR, and answering with virtual
 # keystrokes. Nothing in the product is bypassed or stubbed: the configurator
@@ -9,20 +9,20 @@
 # After first boot it logs into a console TTY (typed, like everything else)
 # to authorize an SSH key, snapshots the installed disk, then boots a
 # throwaway overlay and runs the in-guest acceptance suite (test/acceptance
-# in the omarchy repo) over SSH.
+# in the sigmaos repo) over SSH.
 #
-# Usage: omarchy-iso-test [release/omarchy.iso] [options]
+# Usage: sigmaos-iso-test [release/sigmaos.iso] [options]
 #
 #   --keyboard LABEL   English (US/UK), Japanese, Japanese (US keyboard), Korean,
 #                      or Chinese (Simplified, Pinyin), Taiwan (Zhuyin) or Hong Kong (Cangjie).
-#                      OMARCHY_PATH must be the source tree used to build the ISO.
+#                      SIGMAOS_PATH must be the source tree used to build the ISO.
 #   --encrypt          Drive the encrypted install flow (default: unencrypted)
 #   --provision              Drive the deferred-provisioning install flow: no user during install, the
-#                      first boot runs omarchy-provision-owner and creates it there
+#                      first boot runs sigmaos-provision-owner and creates it there
 #   --oem              Test an OEM ISO: it installs onto the VM's one disk with
 #                      no keystrokes, encrypted, and reboots into the first-boot
 #                      setup, which is then driven the way --provision drives it
-#   --oem-config FILE  The config the OEM ISO was built with (omarchy-iso-make
+#   --oem-config FILE  The config the OEM ISO was built with (sigmaos-iso-make
 #                      --oem-config): first boot is then expected to carry its
 #                      branding, and to end on its agreement where it has one
 #   --free-space       Install into the free space of a synthetic Windows-style
@@ -30,8 +30,8 @@
 #                      existing partitions survive
 #   --reuse-base       Skip the install phase if a base image already exists
 #   --install-only     Stop after producing the installed base image
-#   --sync-omarchy DIR Push DIR's test suite into the guest before running
-#                      (defaults to OMARCHY_PATH when the suite is present)
+#   --sync-sigmaos DIR Push DIR's test suite into the guest before running
+#                      (defaults to SIGMAOS_PATH when the suite is present)
 #   --sync-all DIR     Push all of DIR (bin/config/shell/test) into the guest
 #                      and also run the CLI and shell suites there
 #   --port PORT        Host port forwarded to guest SSH (default 2222)
@@ -74,18 +74,18 @@ KEYBOARD_LABEL="English (US)"
 FAKE_PCI=()
 FAKE_PCI_PIDS=()
 # --smbios TYPE-1-FIELDS (repeatable, QEMU syntax, a literal comma is ",,"):
-# the DMI identity omarchy's hardware scripts match on, e.g.
+# the DMI identity sigmaos's hardware scripts match on, e.g.
 #   --smbios "manufacturer=Framework,product=Laptop 16 (AMD Ryzen 7040 Series)"
 #   --smbios "manufacturer=ASUSTeK COMPUTER INC.,family=ROG Flow Z13"
 SMBIOS=()
 # --cpu-id vendor=GenuineIntel,model=170: what /proc/cpuinfo reports (CPUID
-# leaf values; KVM lets a guest claim any vendor and model). omarchy picks
+# leaf values; KVM lets a guest claim any vendor and model). sigmaos picks
 # microcode by vendor and thermald/intel-lpmd by model number.
 # --battery: an ACPI battery (BAT0, present, discharging) and a lid switch, as
-# an SSDT compiled at run time (iasl). omarchy-battery-present and
-# omarchy-hw-laptop read exactly these.
+# an SSDT compiled at run time (iasl). sigmaos-battery-present and
+# sigmaos-hw-laptop read exactly these.
 # --acpi-hid HID: an ACPI device with that _HID, e.g. OVTI08F4 (the IPU7
-# camera sensor omarchy keys the camera package on).
+# camera sensor sigmaos keys the camera package on).
 # --no-network: no NIC at all. The harness then cannot reach the guest over
 # SSH, so it stops once the installed system booted to its console login.
 CPU_ID=""
@@ -93,11 +93,11 @@ BATTERY=false
 ACPI_HIDS=()
 NO_NETWORK=false
 
-GUEST_USER="omarchy"
-GUEST_PASSWORD="omarchy"
+GUEST_USER="sigmaos"
+GUEST_PASSWORD="sigmaos"
 # Not asked: the setup form makes it from the user and the machine, which a
 # QEMU guest reports as a virtual machine.
-GUEST_HOSTNAME="omarchy-vm"
+GUEST_HOSTNAME="sigmaos-vm"
 
 while (($#)); do
   case "$1" in
@@ -113,7 +113,7 @@ while (($#)); do
     --install-only) INSTALL_ONLY=true ;;
     --keep-running) KEEP_RUNNING=true ;;
     --no-preview) NO_PREVIEW=true ;;
-    --sync-omarchy) SYNC_DIR="$2"; shift ;;
+    --sync-sigmaos) SYNC_DIR="$2"; shift ;;
     --sync-all) SYNC_DIR="$2"; SYNC_ALL=true; shift ;;
     --port) SSH_PORT="$2"; shift ;;
     --memory) MEMORY="$2"; shift ;;
@@ -130,8 +130,8 @@ while (($#)); do
   shift
 done
 
-if [[ -z $SYNC_DIR && -f ${OMARCHY_PATH:-}/test/acceptance ]]; then
-  SYNC_DIR="$OMARCHY_PATH"
+if [[ -z $SYNC_DIR && -f ${SIGMAOS_PATH:-}/test/acceptance ]]; then
+  SYNC_DIR="$SIGMAOS_PATH"
 fi
 
 if [[ -z $ISO && -t 0 ]]; then
@@ -140,7 +140,7 @@ fi
 
 if [[ ! -f ${ISO:-} ]]; then
   echo "No ISO to test. Pass one explicitly or put it in release/." >&2
-  echo "Usage: omarchy-iso-test [release/omarchy.iso] [options]" >&2
+  echo "Usage: sigmaos-iso-test [release/sigmaos.iso] [options]" >&2
   exit 1
 fi
 
@@ -165,10 +165,10 @@ if [[ -n $OEM_CONFIG ]]; then
   fi
 fi
 
-omarchy-pkg-add qemu-full edk2-ovmf socat imagemagick tesseract tesseract-data-eng
+sigmaos-pkg-add qemu-full edk2-ovmf socat imagemagick tesseract tesseract-data-eng
 # --battery and --acpi-hid compile their SSDT with iasl.
 if $BATTERY || ((${#ACPI_HIDS[@]})); then
-  omarchy-pkg-add acpica
+  sigmaos-pkg-add acpica
 fi
 
 OVMF_CODE="/usr/share/edk2/x64/OVMF_CODE.4m.fd"
@@ -218,7 +218,7 @@ fi
 
 # Unix socket paths are capped at ~108 bytes, which a run directory nested in
 # test-runs/<iso-name>/runs/<timestamp> can exceed. Keep the socket in /tmp.
-QMP_SOCK=$(mktemp -u "${TMPDIR:-/tmp}/omarchy-iso-test-qmp.XXXXXX.sock")
+QMP_SOCK=$(mktemp -u "${TMPDIR:-/tmp}/sigmaos-iso-test-qmp.XXXXXX.sock")
 PIDFILE="$RUN_DIR/qemu.pid"
 
 log() {
@@ -349,7 +349,7 @@ start_vm() {
       if $BATTERY; then cat <<'DSL'
   Device (BAT0) { Name (_HID, EisaId ("PNP0C0A")) Name (_UID, One)
     Method (_STA, 0) { Return (0x1F) }
-    Method (_BIF, 0) { Return (Package () { 1, 60000, 60000, 1, 12000, 3000, 300, 100, 100, "FAKE-BAT", "0001", "LION", "Omarchy" }) }
+    Method (_BIF, 0) { Return (Package () { 1, 60000, 60000, 1, 12000, 3000, 300, 100, 100, "FAKE-BAT", "0001", "LION", "SigmaOS" }) }
     Method (_BST, 0) { Return (Package () { 0, 10000, 48000, 12000 }) }
     Method (_PCL, 0) { Return (Package () { \_SB }) } }
   Device (LID0) { Name (_HID, EisaId ("PNP0C0D")) Method (_LID, 0) { Return (One) } Method (_STA, 0) { Return (0x0F) } }
@@ -589,8 +589,8 @@ ssh_session() {
     export LANG=\${LANG:-C.UTF-8}; \
     export HYPRLAND_INSTANCE_SIGNATURE=\$(ls -t \$XDG_RUNTIME_DIR/hypr | head -1); \
     export WAYLAND_DISPLAY=\$(find \$XDG_RUNTIME_DIR -maxdepth 1 -name 'wayland-*' ! -name '*.lock' -printf '%f\\n' | head -1); \
-    export OMARCHY_PATH=/usr/share/omarchy; \
-    export PATH=\$OMARCHY_PATH/bin:\$PATH; \
+    export SIGMAOS_PATH=/usr/share/sigmaos; \
+    export PATH=\$SIGMAOS_PATH/bin:\$PATH; \
     $command" </dev/null
 }
 
@@ -625,11 +625,11 @@ guest_layer_absent() {
 # the keyboard for the checks after it. The dock's app picker has no hide
 # command; its apps command toggles it.
 close_shortcut_surfaces() {
-  ssh_session 'for plugin in omarchy.menu omarchy.emojis omarchy.clipboard omarchy.audio; do
-    omarchy-shell shell hide "$plugin" >/dev/null 2>&1 || true
+  ssh_session 'for plugin in sigmaos.menu sigmaos.emojis sigmaos.clipboard sigmaos.audio; do
+    sigmaos-shell shell hide "$plugin" >/dev/null 2>&1 || true
   done
-  if hyprctl -j layers | jq -e '\''[.. | objects | select(.namespace? == "omarchy-dock-apps")] | length > 0'\'' >/dev/null; then
-    omarchy-shell omarchy.dock apps >/dev/null 2>&1 || true
+  if hyprctl -j layers | jq -e '\''[.. | objects | select(.namespace? == "sigmaos-dock-apps")] | length > 0'\'' >/dev/null; then
+    sigmaos-shell sigmaos.dock apps >/dev/null 2>&1 || true
   fi' >/dev/null 2>&1 || true
 }
 
@@ -733,10 +733,10 @@ verify_desktop_shortcuts() {
 }
 
 verify_universal_clipboard_shortcuts() {
-  local copy_token="OmarchyUniversalCopy$(date +%s)"
-  local paste_token="OmarchyUniversalPaste$(date +%s)"
-  local terminal_token="OmarchyTerminalPaste$(date +%s)"
-  local terminal_result="/tmp/omarchy-universal-terminal-paste"
+  local copy_token="SigmaOSUniversalCopy$(date +%s)"
+  local paste_token="SigmaOSUniversalPaste$(date +%s)"
+  local terminal_token="SigmaOSTerminalPaste$(date +%s)"
+  local terminal_result="/tmp/sigmaos-universal-terminal-paste"
 
   cleanup_shortcut_state
   ssh_session "setsid -f google-chrome-stable --new-window about:blank >/dev/null 2>&1"
@@ -808,17 +808,17 @@ shortcut_smoke_phase() {
   log "Exercising primary desktop shortcuts through the VM keyboard"
 
   local status=0
-  local name chord namespace apps_namespace=omarchy-menu
+  local name chord namespace apps_namespace=sigmaos-menu
   # Super+Alt+Space opens the dock's app picker since omacom/omarchy#15263
-  # and the menu before it. Expect whichever the installed Omarchy binds.
-  if ssh_session "grep -q 'omarchy.dock apps' /usr/share/omarchy/default/hypr/bindings/utilities.lua"; then
-    apps_namespace=omarchy-dock-apps
+  # and the menu before it. Expect whichever the installed SigmaOS binds.
+  if ssh_session "grep -q 'sigmaos.dock apps' /usr/share/sigmaos/default/hypr/bindings/utilities.lua"; then
+    apps_namespace=sigmaos-dock-apps
   fi
-  local shortcuts="menu|meta_l-spc|omarchy-menu
+  local shortcuts="menu|meta_l-spc|sigmaos-menu
 apps|meta_l-alt-spc|$apps_namespace
-emojis|meta_l-ctrl-e|omarchy-emojis
-clipboard|meta_l-ctrl-v|omarchy-clipboard
-audio-panel|meta_l-ctrl-a|omarchy-keyboard-panel"
+emojis|meta_l-ctrl-e|sigmaos-emojis
+clipboard|meta_l-ctrl-v|sigmaos-clipboard
+audio-panel|meta_l-ctrl-a|sigmaos-keyboard-panel"
 
   cleanup_shortcut_state
   while IFS='|' read -r name chord namespace; do
@@ -847,9 +847,9 @@ select_keyboard() {
   index=$(SIGMAOS_TEST_KEYBOARD="$label" python - <<'PYTHON'
 import os, re
 from pathlib import Path
-source = Path(os.environ.get("OMARCHY_PATH", "")) / "install/provisioning/setup-form.sh"
+source = Path(os.environ.get("SIGMAOS_PATH", "")) / "install/provisioning/setup-form.sh"
 if not source.is_file():
-    raise SystemExit("Set OMARCHY_PATH to the source tree used to build this ISO")
+    raise SystemExit("Set SIGMAOS_PATH to the source tree used to build this ISO")
 text = source.read_text()
 rows = re.search(r"(?:SIGMAOS|OMARCHY)_KEYBOARD_LAYOUTS=\$'(.*?)'\n", text, re.S).group(1).splitlines()
 labels = [row.split("|")[0] for row in rows]
@@ -884,7 +884,7 @@ drive_configurator() {
   capture_console "success-installer-00-greeter"
   press ret
 
-  # The language picker is first only when the live system's omarchy package
+  # The language picker is first only when the live system's sigmaos package
   # carries default/i18n/locales.json (quattro and edge). A stable ISO has no
   # such file, so the configurator opens on the keyboard layout instead.
   # Ctrl+C on the language picker is the only entry into deferred
@@ -1061,12 +1061,12 @@ verify_oem_setup() {
   local name='import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["name"])'
   local accepted='import json, sys; record = json.load(sys.stdin); print(record["oem"], record["sha256"], record["accepted_by"], sep="|")'
 
-  ssh_guest "tail -n +1 /etc/omarchy/oem/* /var/lib/omarchy/oem/eula-accepted.json; ls -la /etc/omarchy/oem" >"$report" 2>&1 || true
+  ssh_guest "tail -n +1 /etc/sigmaos/oem/* /var/lib/sigmaos/oem/eula-accepted.json; ls -la /etc/sigmaos/oem" >"$report" 2>&1 || true
 
   for file in oem.json logo.txt eula.txt; do
     [[ -f $OEM_BUNDLE/$file ]] || continue
-    if [[ $(ssh_guest "cat /etc/omarchy/oem/$file" 2>/dev/null | sha256sum) != "$(sha256sum <"$OEM_BUNDLE/$file")" ]]; then
-      echo "The installed system's /etc/omarchy/oem/$file is not what the config lays out; see $report" >&2
+    if [[ $(ssh_guest "cat /etc/sigmaos/oem/$file" 2>/dev/null | sha256sum) != "$(sha256sum <"$OEM_BUNDLE/$file")" ]]; then
+      echo "The installed system's /etc/sigmaos/oem/$file is not what the config lays out; see $report" >&2
       return 1
     fi
   done
@@ -1074,7 +1074,7 @@ verify_oem_setup() {
 
   if $OEM_EULA; then
     expected="$(python3 -c "$name" "$OEM_BUNDLE/oem.json")|$(sha256sum <"$OEM_BUNDLE/eula.txt" | cut -d' ' -f1)|$GUEST_USER"
-    record=$(ssh_guest "cat /var/lib/omarchy/oem/eula-accepted.json" 2>/dev/null | python3 -c "$accepted" 2>/dev/null) || record=""
+    record=$(ssh_guest "cat /var/lib/sigmaos/oem/eula-accepted.json" 2>/dev/null | python3 -c "$accepted" 2>/dev/null) || record=""
     if [[ $record != "$expected" ]]; then
       echo "The record of the accepted agreement is '${record:-missing}', not '$expected'; see $report" >&2
       return 1
@@ -1083,7 +1083,7 @@ verify_oem_setup() {
   fi
 }
 
-# The deferred-provisioning first boot runs the user form on tty1 (omarchy-provision-owner) before
+# The deferred-provisioning first boot runs the user form on tty1 (sigmaos-provision-owner) before
 # SDDM. Encrypted deferred-provisioning installs auto-unlock from the staged keyfile, so there
 # is no LUKS prompt to answer here either way.
 drive_provision_owner() {
@@ -1215,7 +1215,7 @@ wait_for_install() {
 
     # The button, or the line above it: dark on its light bar, the button is
     # the one thing on the screen OCR drops in some fonts.
-    if grep -qi "Reboot Now\|Installed Omarchy in" <<<"$text"; then
+    if grep -qi "Reboot Now\|Installed SigmaOS in" <<<"$text"; then
       log "Install finished. Confirming the reboot prompt."
       capture_console "success-installer-15-reboot"
       press ret
@@ -1430,7 +1430,7 @@ establish_session() {
 # an ext4 data partition carrying a marker file, followed by ~76GiB of
 # unallocated space. Built without root: parted partitions the raw file, the
 # filesystems are made straight into it at their offsets. Unlike
-# omarchy-iso-test-windows-disk it has no EFI/Microsoft directory (that needs
+# sigmaos-iso-test-windows-disk it has no EFI/Microsoft directory (that needs
 # mtools or a mount), so the configurator reports no Windows ESP; the
 # free-space mechanics it exercises are the same either way.
 create_free_space_disk() {
@@ -1451,7 +1451,7 @@ create_free_space_disk() {
 
   rm -rf "$populate"
   mkdir -p "$populate"
-  echo "This file must survive the Omarchy install." >"$populate/OMARCHY-MUST-NOT-TOUCH.txt"
+  echo "This file must survive the SigmaOS install." >"$populate/SIGMAOS-MUST-NOT-TOUCH.txt"
   mkfs.ext4 -q -F -L WINDOWS_DATA -d "$populate" \
     -E offset=$(( (esp_start_mib + esp_size_mib) * 1024 * 1024 )) \
     "$raw" "$(( (data_end_mib - esp_start_mib - esp_size_mib) * 1024 ))k"
@@ -1471,7 +1471,7 @@ verify_preserved_partitions() {
   if ! ssh_guest "echo $GUEST_PASSWORD | sudo -S -p '' sh -c '
       blkid -L WINDOWS_ESP >/dev/null &&
       mkdir -p /run/preserve && mount -o ro LABEL=WINDOWS_DATA /run/preserve &&
-      test -f /run/preserve/OMARCHY-MUST-NOT-TOUCH.txt; rc=\$?; umount /run/preserve 2>/dev/null; exit \$rc'"; then
+      test -f /run/preserve/SIGMAOS-MUST-NOT-TOUCH.txt; rc=\$?; umount /run/preserve 2>/dev/null; exit \$rc'"; then
     capture_console "failure-free-space-partitions-lost"
     echo "Pre-existing partitions were not preserved; see $report" >&2
     return 1
@@ -1498,7 +1498,7 @@ verify_luks_sector_size() {
 install_phase() {
   log "Installing $(basename "$ISO") into a fresh VM (headless, driven via console)"
 
-  [[ -f $SSH_KEY ]] || ssh-keygen -t ed25519 -N "" -q -C "omarchy-iso-test" -f "$SSH_KEY"
+  [[ -f $SSH_KEY ]] || ssh-keygen -t ed25519 -N "" -q -C "sigmaos-iso-test" -f "$SSH_KEY"
 
   if $FREE_SPACE; then
     log "Building the synthetic Windows-style disk"
@@ -1535,7 +1535,7 @@ install_phase() {
   $ENCRYPT && verify_luks_sector_size
 
   # SSH can come up (console bootstrap logs in on a spare TTY) while
-  # omarchy-provision-owner is still finalizing the user and re-keying LUKS. Saving
+  # sigmaos-provision-owner is still finalizing the user and re-keying LUKS. Saving
   # the base mid-finalization produces a flaky image, so wait for the pending
   # flag to clear before powering off.
   if $PROVISION; then
@@ -1545,7 +1545,7 @@ install_phase() {
       # Capture rc via `|| rc=$?` so a non-zero result doesn't trip `set -e`
       # (this command is intentionally allowed to "fail" — that's the signal).
       rc=0
-      ssh_guest "test -f /var/lib/omarchy/provisioning/pending" 2>/dev/null || rc=$?
+      ssh_guest "test -f /var/lib/sigmaos/provisioning/pending" 2>/dev/null || rc=$?
       # rc 0 = flag still present; rc 255 = SSH not up yet (finalization may
       # still be running) — keep waiting. Only a clean "file absent" (rc 1)
       # means provisioning finished, so we don't snapshot mid-finalization on a
@@ -1583,27 +1583,27 @@ install_phase() {
     fi
 
     # Deferred first-boot setup hands straight off to SDDM once the oneshot
-    # service exits — no celebration screen, no Start Omarchy button to confirm.
+    # service exits — no celebration screen, no Start SigmaOS button to confirm.
     capture_console "success-provision-09-handoff"
   fi
 
-  ssh_guest "echo $GUEST_PASSWORD | sudo -S cat /var/log/omarchy-install-timing.json 2>/dev/null" \
-    >"$RUN_DIR/omarchy-install-timing.json" 2>/dev/null || true
+  ssh_guest "echo $GUEST_PASSWORD | sudo -S cat /var/log/sigmaos-install-timing.json 2>/dev/null" \
+    >"$RUN_DIR/sigmaos-install-timing.json" 2>/dev/null || true
   ssh_guest "echo $GUEST_PASSWORD | sudo -S cat /var/log/pacman.log 2>/dev/null" \
     >"$RUN_DIR/pacman.log" 2>/dev/null || true
 
   # Keep format decisions and step timings for --install-only runs too.
-  ssh_guest "echo $GUEST_PASSWORD | sudo -S cat /var/log/omarchy-install.log 2>/dev/null" \
-    >"$RUN_DIR/omarchy-install.log" 2>/dev/null || true
+  ssh_guest "echo $GUEST_PASSWORD | sudo -S cat /var/log/sigmaos-install.log 2>/dev/null" \
+    >"$RUN_DIR/sigmaos-install.log" 2>/dev/null || true
 
   log "Installed system is up. Saving base image."
   stop_vm
 }
 
-sync_omarchy() {
+sync_sigmaos() {
   [[ -n $SYNC_DIR ]] || return 0
 
-  local target=".local/share/omarchy"
+  local target=".local/share/sigmaos"
 
   if $SYNC_ALL; then
     log "Syncing $SYNC_DIR into the guest"
@@ -1621,7 +1621,7 @@ acceptance_phase() {
   start_vm "$RUN_DIR/run.qcow2" "$RUN_DIR/serial.log"
 
   establish_session
-  sync_omarchy
+  sync_sigmaos
 
   local status=0
   shortcut_smoke_phase || status=1
@@ -1631,18 +1631,18 @@ acceptance_phase() {
   # run. They derive their root from their own location in the synced tree.
   if $SYNC_ALL; then
     log "Running CLI and shell suites in the guest"
-    ssh_guest "bash .local/share/omarchy/test/all" || status=$?
+    ssh_guest "bash .local/share/sigmaos/test/all" || status=$?
   fi
 
   # The product under test is always the installed tree — VM runs verify the
   # finished product, never a dev-linked checkout.
   log "Running acceptance suite"
-  ssh_guest "OMARCHY_PATH=/usr/share/omarchy OMARCHY_ACCEPTANCE_DIR=/tmp/omarchy-acceptance \
-    OMARCHY_ACCEPTANCE_SUDO_PASSWORD=$GUEST_PASSWORD bash .local/share/omarchy/test/acceptance" || status=$?
+  ssh_guest "SIGMAOS_PATH=/usr/share/sigmaos SIGMAOS_ACCEPTANCE_DIR=/tmp/sigmaos-acceptance \
+    SIGMAOS_ACCEPTANCE_SUDO_PASSWORD=$GUEST_PASSWORD bash .local/share/sigmaos/test/acceptance" || status=$?
 
   log "Collecting artifacts into $RUN_DIR"
-  ssh_guest "tar -C /tmp -cf - omarchy-acceptance 2>/dev/null" | tar -C "$RUN_DIR" -xf - || true
-  ssh_guest "echo $GUEST_PASSWORD | sudo -S cat /var/log/omarchy-install.log 2>/dev/null" >"$RUN_DIR/omarchy-install.log" 2>/dev/null || true
+  ssh_guest "tar -C /tmp -cf - sigmaos-acceptance 2>/dev/null" | tar -C "$RUN_DIR" -xf - || true
+  ssh_guest "echo $GUEST_PASSWORD | sudo -S cat /var/log/sigmaos-install.log 2>/dev/null" >"$RUN_DIR/sigmaos-install.log" 2>/dev/null || true
   if ((status == 0)); then
     capture_console "success-acceptance-final"
   else

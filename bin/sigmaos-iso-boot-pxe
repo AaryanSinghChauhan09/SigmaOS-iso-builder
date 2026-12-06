@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Boot an Omarchy ISO over PXE in a visible QEMU VM: real display, real
+# Boot an SigmaOS ISO over PXE in a visible QEMU VM: real display, real
 # keyboard, no install medium attached. The LAN is faked the same way
 # test/integration.d/pxe-test.sh does it — QEMU's built-in TFTP server hands
 # iPXE lpxelinux.0 and the boot files out of the ISO's own trees, and
@@ -17,14 +17,14 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib/netboot.sh"
 
 ISO=""
 REUSE=""
-SSH_PORT="${OMARCHY_VM_SSH_PORT:-2222}"
+SSH_PORT="${SIGMAOS_VM_SSH_PORT:-2222}"
 # In our own cache, not a fixed /tmp name another user could create first.
-WORK="${OMARCHY_VM_PXE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/omarchy-iso-boot-pxe}"
+WORK="${SIGMAOS_VM_PXE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/sigmaos-iso-boot-pxe}"
 EXTRA_QEMU_ARGS=()
 
 usage() {
   cat <<USAGE
-Usage: omarchy-iso-boot-pxe [options] [release/omarchy.iso]
+Usage: sigmaos-iso-boot-pxe [options] [release/sigmaos.iso]
 
 Options:
   --reuse              Reuse the existing VM disk
@@ -84,10 +84,10 @@ if [[ ! -f ${ISO:-} ]]; then
 fi
 ISO=$(realpath "$ISO")
 
-omarchy-pkg-add qemu-full
+sigmaos-pkg-add qemu-full
 
 # QEMU needs the desktop session for its SDL window (same dance as
-# omarchy-iso-boot).
+# sigmaos-iso-boot).
 if [[ -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} ]]; then
   while IFS='=' read -r name value; do
     case "$name" in
@@ -100,7 +100,7 @@ fi
 
 if [[ -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} ]]; then
   echo "Unable to find a graphical session for QEMU." >&2
-  echo "Run omarchy-iso-boot-pxe from the Omarchy desktop session." >&2
+  echo "Run sigmaos-iso-boot-pxe from the SigmaOS desktop session." >&2
   exit 1
 fi
 

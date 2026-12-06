@@ -202,20 +202,20 @@ typed() {
 }
 take type_text
 KB_LAYOUT=uk TYPE_LAYOUT=uk
-[[ $(typed sigmaos) == "o m a r c h y" ]] || fail "the passphrase was typed under uk as $(typed sigmaos)"
-[[ $(typed "test@sigmaos.org") == "t e s t shift-apostrophe o m a r c h y dot o r g" ]] ||
+[[ $(typed sigmaos) == "s i g m a o s" ]] || fail "the passphrase was typed under uk as $(typed sigmaos)"
+[[ $(typed "test@sigmaos.org") == "t e s t shift-apostrophe s i g m a o s dot o r g" ]] ||
   fail "the email was typed under uk as $(typed "test@sigmaos.org")"
 [[ $(typed "cd ~") == "c d spc shift-backslash" ]] || fail "~ was typed under uk as $(typed "cd ~")"
 TYPE_LAYOUT=us
-[[ $(typed "test@sigmaos.org") == "t e s t shift-2 o m a r c h y dot o r g" ]] ||
+[[ $(typed "test@sigmaos.org") == "t e s t shift-2 s i g m a o s dot o r g" ]] ||
   fail "the email was typed under us as $(typed "test@sigmaos.org")"
 [[ $(typed "cd ~") == "c d spc shift-grave_accent" ]] || fail "~ was typed under us as $(typed "cd ~")"
 echo "ok - type_text types @ and ~ on the keys of the layout being typed into"
 
-# de: the passphrase's y is on the z key, which is what makes an encrypted de
+# de: sigmaos types the same under de as under us; the layout check
 # install's boot a test of the LUKS prompt's layout.
 TYPE_LAYOUT=de
-[[ $(typed sigmaos) == "o m a r c h z" ]] || fail "the passphrase was typed under de as $(typed sigmaos)"
+[[ $(typed sigmaos) == "s i g m a o s" ]] || fail "the passphrase was typed under de as $(typed sigmaos)"
 [[ $(typed "Zy 9") == "shift-y z spc 9" ]] || fail "letters were typed under de as $(typed "Zy 9")"
 [[ $(typed "a-b") == "a refusal: type_text: cannot type - on the de layout" ]] || fail "a de symbol was typed: $(typed "a-b")"
 TYPE_LAYOUT=us
@@ -349,7 +349,7 @@ echo "ok - the factory first boot is typed into as us after its keyboard step"
 
 take wait_for_ssh answer_luks_prompt type_text
 ENCRYPT=true KB_LAYOUT=uk TYPE_LAYOUT=uk
-ssh_guest() { [[ $(paste -sd' ' "$work/pressed") == *"o m a r c h y ret"* ]]; }
+ssh_guest() { [[ $(paste -sd' ' "$work/pressed") == *"s i g m a o s ret"* ]]; }
 for screen in "SIGMAOS" "A password is required to access the root volume:"; do
   ocr_screen() { echo "$screen"; }
   : >"$work/pressed"

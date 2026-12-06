@@ -107,7 +107,7 @@ class VerifyRootImageLayoutTest(unittest.TestCase):
 
 class VerifyRootImageTest(unittest.TestCase):
     """verify_install_medium delegates to the shared shell helper
-    (omarchy-wait-root-image-verify): it passes when the helper exits 0 and
+    (sigmaos-wait-root-image-verify): it passes when the helper exits 0 and
     fails the install with the helper's message when it does not. The wait,
     the systemd handoff and the corrupt-medium wording live in the helper and
     are covered by test/unit/wait-root-image-verify-test.sh."""
@@ -140,7 +140,7 @@ class VerifyRootImageTest(unittest.TestCase):
     def test_corrupt_medium_raises_with_the_helpers_message(self):
         stderr = ("install medium is corrupt: re-flash it\n"
                   "sha256 mismatch on the root image\n"
-                  "omarchy-root.img.zst: FAILED")
+                  "sigmaos-root.img.zst: FAILED")
         with self.helper_returns(1, stdout="boot medium: /dev/sda1 ...\n", stderr=stderr):
             with self.assertRaises(RuntimeError) as raised:
                 phases_impl.verify_install_medium(self.ctx)
@@ -159,7 +159,7 @@ class VerifyRootImageTest(unittest.TestCase):
         # size-based timeout (here 3 s). The helper's stall check must get to
         # run during that wait, not after the progress mirroring has sat it out.
         with tempfile.TemporaryDirectory() as tmp:
-            stream = Path(tmp) / "omarchy-root.img.zst"
+            stream = Path(tmp) / "sigmaos-root.img.zst"
             stream.write_bytes(b"\0" * 4096)
             began = time.monotonic()
 
@@ -200,7 +200,7 @@ class PublishVerifyProgressTest(unittest.TestCase):
 
     def test_mirrors_hasher_read_position(self):
         with tempfile.TemporaryDirectory() as tmp:
-            stream = (Path(tmp) / "omarchy-root.img.zst").resolve()
+            stream = (Path(tmp) / "sigmaos-root.img.zst").resolve()
             stream.write_bytes(b"\0" * 4096)
             states = iter(["activating", "active"])
 
@@ -228,7 +228,7 @@ class PublishVerifyProgressTest(unittest.TestCase):
         # 2000 + 1024 of 6096 bytes.
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp).resolve()
-            stream = tmp / "omarchy-root.img.zst"
+            stream = tmp / "sigmaos-root.img.zst"
             stream.write_bytes(b"\0" * 4096)
             mirror = tmp / "mirror"
             mirror.mkdir()
@@ -268,7 +268,7 @@ class PublishVerifyProgressTest(unittest.TestCase):
 
     def test_missing_image_is_a_no_op(self):
         with mock.patch.object(phases_impl, "ROOT_IMAGE",
-                               Path("/nonexistent/omarchy-root.img.zst")), \
+                               Path("/nonexistent/sigmaos-root.img.zst")), \
              mock.patch.object(phases_impl, "_verify_unit_property") as show:
             phases_impl._publish_verify_progress(ctx=None)
         show.assert_not_called()
@@ -319,7 +319,7 @@ class VerifyPreMountedRootEmptyTest(unittest.TestCase):
     so a pre-mounted target must be a freshly made filesystem. The stand-in
     for mount fills the top level the check mounts with a layout."""
 
-    DEVICE = "/dev/mapper/omarchy_root"
+    DEVICE = "/dev/mapper/sigmaos_root"
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -415,7 +415,7 @@ class FinishRootImageTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.ctx = types.SimpleNamespace(target=Path(self.tmp.name) / "mnt")
-        self.packages = {"limine", "omarchy-keyring", "omarchy"}
+        self.packages = {"limine", "sigmaos-keyring", "sigmaos"}
         self.calls = []
         def fake_run(cmd, **kw):
             self.calls.append(cmd)
@@ -423,7 +423,7 @@ class FinishRootImageTest(unittest.TestCase):
 
         for patch in (
             mock.patch.object(phases_impl, "_root_image_required_packages",
-                              return_value=["limine", "omarchy-keyring", "omarchy"]),
+                              return_value=["limine", "sigmaos-keyring", "sigmaos"]),
             mock.patch.object(phases_impl.arch, "target_package_names", create=True,
                               side_effect=lambda target: self.packages),
             mock.patch.object(phases_impl.subprocess, "run", side_effect=fake_run),
@@ -442,8 +442,8 @@ class FinishRootImageTest(unittest.TestCase):
         self.assertIn(["chattr", "+C", str(journal_dir)], self.calls)
 
     def test_missing_required_package_fails_before_anything_else(self):
-        self.packages.discard("omarchy")
-        with self.assertRaisesRegex(RuntimeError, "lacks required packages: omarchy"):
+        self.packages.discard("sigmaos")
+        with self.assertRaisesRegex(RuntimeError, "lacks required packages: sigmaos"):
             phases_impl._finish_root_image(self.ctx)
         self.assertEqual(self.calls, [])
 
@@ -492,18 +492,18 @@ class TargetKeyringUnitTest(unittest.TestCase):
     def test_start_runs_init_then_populate_in_a_waited_unit(self):
         phases_impl._start_target_keyring_init(self.ctx)
 
-        self.assertEqual(self.runs, [["systemctl", "reset-failed", "omarchy-target-keyring"]])
+        self.assertEqual(self.runs, [["systemctl", "reset-failed", "sigmaos-target-keyring"]])
         (cmd, kwargs), = self.popens
         self.assertEqual(
             cmd[:6],
-            ["systemd-run", "--wait", "--pipe", "--collect", "--quiet", "--unit=omarchy-target-keyring"],
+            ["systemd-run", "--wait", "--pipe", "--collect", "--quiet", "--unit=sigmaos-target-keyring"],
         )
         self.assertEqual(cmd[6:8], ["sh", "-c"])
         self.assertEqual(
             cmd[8],
             "pacman-key --gpgdir /mnt/etc/pacman.d/gnupg --init && "
             "pacman-key --gpgdir /mnt/etc/pacman.d/gnupg "
-            "--populate-from /mnt/usr/share/pacman/keyrings --populate archlinux omarchy",
+            "--populate-from /mnt/usr/share/pacman/keyrings --populate archlinux sigmaos",
         )
         self.assertNotIn("arch-chroot", cmd[8])
         self.assertIs(kwargs["stderr"], phases_impl.subprocess.STDOUT)
@@ -527,7 +527,7 @@ class TargetKeyringUnitTest(unittest.TestCase):
         proc = FakeUnitProc(returncode=1, output="killed")
         self.ctx.state["target_keyring_proc"] = proc
         phases_impl.stop_target_keyring_init(self.ctx)
-        self.assertEqual(self.runs, [["systemctl", "stop", "omarchy-target-keyring"]])
+        self.assertEqual(self.runs, [["systemctl", "stop", "sigmaos-target-keyring"]])
         self.assertEqual(proc.joined, 1)
         self.assertNotIn("target_keyring_proc", self.ctx.state)
 
@@ -558,7 +558,7 @@ class TargetKeyringUnitTest(unittest.TestCase):
                     received_before_strap.append(before_strap)
 
                 config = types.SimpleNamespace(
-                    kernels=["linux-omarchy"], locale_config=None, mirror_config=None,
+                    kernels=["linux-sigmaos"], locale_config=None, mirror_config=None,
                     swap=types.SimpleNamespace(enabled=True),
                     auth_config=types.SimpleNamespace(users=["dhh"]),
                     app_config=object(), timezone=None, ntp=False, hostname="test",
@@ -569,7 +569,7 @@ class TargetKeyringUnitTest(unittest.TestCase):
                     target=Path("/mnt"),
                     tailscale_authkey_path=Path("/tmp/key") if tailscale else None,
                     defer_provisioning=False,
-                    omarchy_install={},
+                    sigmaos_install={},
                 )
                 with ExitStack() as stack:
                     for name in (

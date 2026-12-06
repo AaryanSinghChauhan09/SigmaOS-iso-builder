@@ -62,7 +62,7 @@ sudo grep -ao -e parade,ps8830 -e gpio-sbu-mux /sys/firmware/fdt | sort | uniq -
 
 The live entry boots with `copytoram=n`: the live root pages in from the stick and the installer streams the root image from it, so a stick at USB 2 slows the whole session and the install. A USB-A port is not a Type-C port, so booting from one, on a laptop that has it, avoids all of this.
 
-Where notifications run (Glymur and the early start), the live initramfs needs a driver for every switch a USB-C connector reaches, because UCSI's port registration and `pmic_glink_altmode` wait for all of them. That is why omarchy-iso#410 added `gpio-sbu-mux` beside `ps883x` in `builder/archiso-aarch64-mkinitcpio.sh`: on a board whose SBU lines go through GPIO muxes (`gpio-sbu-mux` nodes), UCSI otherwise retries for 10 s, resetting the port controller each time, and gives up for that boot if the driver hasn't bound by then. A new kind of mux needs its driver there too.
+Where notifications run (Glymur and the early start), the live initramfs needs a driver for every switch a USB-C connector reaches, because UCSI's port registration and `pmic_glink_altmode` wait for all of them. That is why sigmaos-iso#410 added `gpio-sbu-mux` beside `ps883x` in `builder/archiso-aarch64-mkinitcpio.sh`: on a board whose SBU lines go through GPIO muxes (`gpio-sbu-mux` nodes), UCSI otherwise retries for 10 s, resetting the port controller each time, and gives up for that boot if the driver hasn't bound by then. A new kind of mux needs its driver there too.
 
 For a "slow" or "not seen" report, ask which port and plug orientation, and for the output below. On a board without retimers, flipping the plug over is the quick workaround.
 

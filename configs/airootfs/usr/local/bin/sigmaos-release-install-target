@@ -49,7 +49,7 @@ mapper_uuid() {
   return 2
 }
 
-target="${1:?usage: omarchy-release-install-target <mountpoint> [mapper ...]}"
+target="${1:?usage: sigmaos-release-install-target <mountpoint> [mapper ...]}"
 shift
 mappers=("$@")
 

@@ -6,9 +6,9 @@ This is a sample agreement. It shows what an OEM's own text looks like in first-
 
 This agreement is between you and Acme Computers ("Acme"). It covers the Acme software, firmware and documentation supplied with this computer. By choosing Accept you agree to it. If you do not agree, choose Decline: the computer is left exactly as it was shipped, and you may return it under the terms of your purchase.
 
-2. Omarchy and other open source software
+2. SigmaOS and other open source software
 
-This computer runs Omarchy, which is made of open source software. Each of those programs is licensed to you by its authors under its own license, such as the MIT License or the GNU General Public License. Nothing in this agreement limits the rights those licenses give you, and where this agreement and one of those licenses disagree about that program, the program's license decides.
+This computer runs SigmaOS, which is made of open source software. Each of those programs is licensed to you by its authors under its own license, such as the MIT License or the GNU General Public License. Nothing in this agreement limits the rights those licenses give you, and where this agreement and one of those licenses disagree about that program, the program's license decides.
 
 3. Acme software
 

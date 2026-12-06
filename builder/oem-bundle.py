@@ -8,7 +8,7 @@ The config names what first-boot setup shows a machine's owner:
     {
       "name": "Acme Computers",
       "logo": "logo.txt",
-      "tagline": "Acme Book 14, powered by Omarchy",
+      "tagline": "Acme Book 14, powered by SigmaOS",
       "color": "#ff9e64",
       "eula": {"title": "Acme Computers License Agreement", "file": "eula.txt"}
     }
@@ -35,7 +35,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-# The column setup is laid out in, which is the Omarchy logo's width.
+# The column setup is laid out in, which is the SigmaOS logo's width.
 COLUMN = 81
 LOGO_MAX_ROWS = 12
 NAME_MAX = 60

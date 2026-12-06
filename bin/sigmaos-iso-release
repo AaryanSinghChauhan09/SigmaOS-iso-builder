@@ -35,12 +35,12 @@ while [[ $# -gt 0 ]]; do
     ;;
   -*)
     echo "Unknown option: $1"
-    echo "Usage: omarchy-iso-release [--no-make] [--rc] [--arch x86_64|aarch64] [version]"
+    echo "Usage: sigmaos-iso-release [--no-make] [--rc] [--arch x86_64|aarch64] [version]"
     exit 1
     ;;
   *)
     if [[ -n "${BUILD_VERSION-}" ]]; then
-      echo "Usage: omarchy-iso-release [--no-make] [--rc] [--arch x86_64|aarch64] [version]"
+      echo "Usage: sigmaos-iso-release [--no-make] [--rc] [--arch x86_64|aarch64] [version]"
       exit 1
     fi
     BUILD_VERSION="$1"
@@ -50,20 +50,20 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "${BUILD_VERSION-}" ]]; then
-  echo "Usage: omarchy-iso-release [--no-make] [--rc] [--arch x86_64|aarch64] [version]"
+  echo "Usage: sigmaos-iso-release [--no-make] [--rc] [--arch x86_64|aarch64] [version]"
   exit 1
 fi
 
 # A version that already numbers its candidate (4.0.2rc2) is the complete
 # artifact name; the bare -rc suffix exists only for an unnumbered candidate.
 # Without this, every candidate of a train uploads over the same
-# omarchy-X.Y.Z-rc.iso and testers cannot tell which rc they are holding.
+# sigmaos-X.Y.Z-rc.iso and testers cannot tell which rc they are holding.
 if [[ $BUILD_VERSION == *rc* ]]; then
   RELEASE_SUFFIX=""
 fi
 
 # From 4.5.0 on, every release ISO names its architecture, so the two never
-# upload over each other: omarchy-X.Y.Z-x86.iso and omarchy-X.Y.Z-aarch64.iso.
+# upload over each other: sigmaos-X.Y.Z-x86.iso and sigmaos-X.Y.Z-aarch64.iso.
 ARCH_SUFFIX="-$ARCH"
 if [[ $ARCH == x86_64 ]]; then
   ARCH_SUFFIX="-x86"
@@ -75,20 +75,20 @@ BUILD_RELEASE_PATH="$BUILD_ROOT/release"
 # Make ISOs
 if [[ ! " ${MAKE_ARGS[*]} " =~ " --no-make " ]]; then
   echo -e "\e[32mMaking $ISO_REF ISO\e[0m"
-  omarchy-iso-make --arch "$ARCH" --no-cache --no-boot-offer "${MAKE_ARGS[@]}"
+  sigmaos-iso-make --arch "$ARCH" --no-cache --no-boot-offer "${MAKE_ARGS[@]}"
 else
   echo -e "\e[31mSkipping remaking ISOs\e[0m"
 fi
 
 # Sign and upload ISO. The build to release is named by its date. An OEM build
-# (omarchy-oem-...) ends in the same architecture and channel and erases the
+# (sigmaos-oem-...) ends in the same architecture and channel and erases the
 # disk of whoever boots it, so it is never the one a release publishes.
-latest_iso=$(\ls -t "$BUILD_RELEASE_PATH"/omarchy-[0-9]*"$ARCH-$ISO_REF".iso | head -n1)
-release_iso="$BUILD_RELEASE_PATH/omarchy-$BUILD_VERSION$RELEASE_SUFFIX$ARCH_SUFFIX.iso"
+latest_iso=$(\ls -t "$BUILD_RELEASE_PATH"/sigmaos-[0-9]*"$ARCH-$ISO_REF".iso | head -n1)
+release_iso="$BUILD_RELEASE_PATH/sigmaos-$BUILD_VERSION$RELEASE_SUFFIX$ARCH_SUFFIX.iso"
 cp "$latest_iso" "$release_iso"
 
 echo -e "\e[32mSigning $ISO_REF ISO\e[0m"
-omarchy-iso-sign "$release_iso"
+sigmaos-iso-sign "$release_iso"
 
 # The checksum sidecar names the ISO alone, never the build path: it is
 # downloaded next to the ISO and has to verify with `sha256sum -c` from
@@ -129,7 +129,7 @@ else
   echo -e "\e[33mNo offline mirror cache found; skipping mirror snapshot\e[0m" >&2
 fi
 
-omarchy-iso-upload "$release_iso"
+sigmaos-iso-upload "$release_iso"
 
 # The whole point of a release is handing someone this pair.
 echo -e "\e[32mReleased $ISO_REF ISO $BUILD_VERSION\e[0m"

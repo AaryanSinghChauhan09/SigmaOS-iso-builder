@@ -5,7 +5,7 @@
 # happens once per ISO and is saved as a reusable base image; every scenario
 # then boots a throwaway overlay of that base.
 #
-# Usage: test/integration [release/omarchy.iso] [scenario ...] [options]
+# Usage: test/integration [release/sigmaos.iso] [scenario ...] [options]
 #
 #   scenario       Basename of a test/integration.d/<scenario>-test.sh file;
 #                  all scenarios run when none are named
@@ -77,7 +77,7 @@ else
   done
 fi
 
-omarchy-pkg-add qemu-full edk2-ovmf socat imagemagick tesseract tesseract-data-eng mtools libisoburn
+sigmaos-pkg-add qemu-full edk2-ovmf socat imagemagick tesseract tesseract-data-eng mtools libisoburn
 
 export SIGMAOS_INTEGRATION_ISO
 SIGMAOS_INTEGRATION_ISO=$(realpath "$ISO")

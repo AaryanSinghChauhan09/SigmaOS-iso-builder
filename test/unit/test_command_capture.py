@@ -38,7 +38,7 @@ EFIBOOTMGR_OUTPUT = (
     b"Timeout: 0 seconds\n"
     b"BootOrder: 2001,0003,0000\n"
     b"Boot0000* Notebook Hard Drive\tBBS(HD,\x80\x7f\xff\x04\xe0\x7f,)\n"
-    b"Boot0003* Omarchy\tHD(1,GPT,0d9c9d4f)/File(\\EFI\\limine\\BOOTX64.EFI)\n"
+    b"Boot0003* SigmaOS\tHD(1,GPT,0d9c9d4f)/File(\\EFI\\limine\\BOOTX64.EFI)\n"
     b"Boot2001* USB Drive (UEFI)\tRC\n"
 )
 
@@ -83,8 +83,8 @@ class CommandCaptureTest(unittest.TestCase):
         )
 
     def test_undecodable_bytes_are_replaced_rather_than_raised(self):
-        self.fake_command("omarchy-not-utf8", b"before\x80after\n")
-        self.assertEqual(capture(["omarchy-not-utf8"]).stdout, "before�after\n")
+        self.fake_command("sigmaos-not-utf8", b"before\x80after\n")
+        self.assertEqual(capture(["sigmaos-not-utf8"]).stdout, "before�after\n")
 
     def test_efibootmgr_entries_parse_around_a_legacy_bbs_entry(self):
         self.fake_command("efibootmgr", EFIBOOTMGR_OUTPUT)
@@ -92,7 +92,7 @@ class CommandCaptureTest(unittest.TestCase):
         state = phases_impl._read_efibootmgr()
 
         self.assertEqual(state["order"], ["2001", "0003", "0000"])
-        self.assertEqual(phases_impl._find_label_entries(state["entries"], "Omarchy"), ["0003"])
+        self.assertEqual(phases_impl._find_label_entries(state["entries"], "SigmaOS"), ["0003"])
         self.assertTrue(state["entries"]["0000"].startswith("Notebook Hard Drive"))
 
     def test_a_mangled_identifier_stops_the_install_rather_than_reaching_fstab(self):

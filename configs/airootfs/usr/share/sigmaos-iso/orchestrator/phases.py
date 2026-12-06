@@ -76,7 +76,7 @@ def run(ctx: InstallContext, phases: list[tuple[str, PhaseFn]]) -> None:
     state["expected_packages"] = _expected_package_count()
     write_state(state_path, state)
 
-    timing_path = ctx.target / "var" / "log" / "omarchy-install-timing.json"
+    timing_path = ctx.target / "var" / "log" / "sigmaos-install-timing.json"
     timing_path.parent.mkdir(parents=True, exist_ok=True)
     write_state(timing_path, state)
 

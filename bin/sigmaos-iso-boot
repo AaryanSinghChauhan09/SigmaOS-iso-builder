@@ -4,23 +4,23 @@ set -e
 
 ISO=""
 REUSE=""
-SSH_HOST="${OMARCHY_VM_SSH_HOST:-127.0.0.1}"
-SSH_PORT="${OMARCHY_VM_SSH_PORT:-2222}"
-NETWORK="${OMARCHY_VM_NETWORK:-1}"
-DISK="${OMARCHY_VM_DISK:-/tmp/omarchy-iso-boot.qcow2}"
+SSH_HOST="${SIGMAOS_VM_SSH_HOST:-127.0.0.1}"
+SSH_PORT="${SIGMAOS_VM_SSH_PORT:-2222}"
+NETWORK="${SIGMAOS_VM_NETWORK:-1}"
+DISK="${SIGMAOS_VM_DISK:-/tmp/sigmaos-iso-boot.qcow2}"
 HOST_ARCH=$(uname -m)
 # The VM runs the host's architecture under KVM: an aarch64 host boots
 # aarch64 ISOs in a virt machine, an x86_64 host boots x86_64 ISOs in q35.
 if [[ $HOST_ARCH == aarch64 ]]; then
-  OVMF_VARS="${OMARCHY_VM_OVMF_VARS:-/tmp/QEMU_VARS.aarch64.fd}"
+  OVMF_VARS="${SIGMAOS_VM_OVMF_VARS:-/tmp/QEMU_VARS.aarch64.fd}"
 else
-  OVMF_VARS="${OMARCHY_VM_OVMF_VARS:-/tmp/OVMF_VARS.4m.fd}"
+  OVMF_VARS="${SIGMAOS_VM_OVMF_VARS:-/tmp/OVMF_VARS.4m.fd}"
 fi
 EXTRA_QEMU_ARGS=()
 
 usage() {
   cat <<USAGE
-Usage: omarchy-iso-boot [options] [release/omarchy.iso] [reuse]
+Usage: sigmaos-iso-boot [options] [release/sigmaos.iso] [reuse]
 
 Options:
   --reuse              Reuse the existing VM disk
@@ -122,7 +122,7 @@ fi
 if [[ $HOST_ARCH == aarch64 ]]; then
   # Arch Linux ARM carries QEMU but no aarch64 UEFI firmware; Arch's own
   # edk2-aarch64 is architecture-independent and provides it.
-  omarchy-pkg-add qemu-desktop
+  sigmaos-pkg-add qemu-desktop
   source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib/aarch64-firmware.sh"
   if ! aarch64_uefi_firmware; then
     # Find the current package in Arch's extra database, then let pacman fetch
@@ -140,7 +140,7 @@ if [[ $HOST_ARCH == aarch64 ]]; then
   UEFI_CODE=$AARCH64_UEFI_CODE
   UEFI_VARS_TEMPLATE=$AARCH64_UEFI_VARS
 else
-  omarchy-pkg-add qemu-full edk2-ovmf
+  sigmaos-pkg-add qemu-full edk2-ovmf
   UEFI_CODE=/usr/share/edk2/x64/OVMF_CODE.4m.fd
   UEFI_VARS_TEMPLATE=/usr/share/edk2/x64/OVMF_VARS.4m.fd
 fi
@@ -157,7 +157,7 @@ fi
 
 if [[ -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} ]]; then
   echo "Unable to find a graphical session for QEMU." >&2
-  echo "Run omarchy-iso-boot from the Omarchy desktop session." >&2
+  echo "Run sigmaos-iso-boot from the SigmaOS desktop session." >&2
   exit 1
 fi
 
@@ -214,7 +214,7 @@ if [[ $HOST_ARCH == aarch64 ]]; then
   # reboot, so the install run exits at the installer's reboot (-no-reboot)
   # and the installed system starts in a fresh QEMU with the plain device.
   # QMP events tell that reboot apart from closing the window.
-  # OMARCHY_VM_GL=0 uses the plain device throughout.
+  # SIGMAOS_VM_GL=0 uses the plain device throughout.
   run_aarch64() { # gl|plain, then extra QEMU arguments
     local display_args
     if [[ $1 == gl ]]; then
@@ -240,14 +240,14 @@ if [[ $HOST_ARCH == aarch64 ]]; then
       "${display_args[@]}" \
       -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0 -device usb-tablet,bus=xhci.0 \
       -device virtio-rng-pci \
-      -serial file:/tmp/omarchy-iso-boot-serial.log \
+      -serial file:/tmp/sigmaos-iso-boot-serial.log \
       "${NET_ARGS[@]}" \
       -boot menu=on \
       "$@" \
       "${EXTRA_QEMU_ARGS[@]}"
   }
 
-  if [[ ${OMARCHY_VM_GL:-1} == "0" ]] || disk_written; then
+  if [[ ${SIGMAOS_VM_GL:-1} == "0" ]] || disk_written; then
     run_aarch64 plain
   else
     qmp_dir=$(mktemp -d)

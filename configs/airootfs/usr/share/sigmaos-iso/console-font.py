@@ -1,5 +1,5 @@
 #!/usr/bin/python
-"""Terminus for the live console, plus the half blocks the Omarchy logo needs,
+"""Terminus for the live console, plus the half blocks the SigmaOS logo needs,
 drawn in the slots of ŉ and ₧, which nothing the installer prints uses.
 
 Usage: console-font.py <terminus .psf[.gz]> <output .psf>

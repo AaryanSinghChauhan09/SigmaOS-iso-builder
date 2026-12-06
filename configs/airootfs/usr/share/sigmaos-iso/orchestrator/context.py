@@ -15,7 +15,7 @@ from typing import Any
 
 from .keyboard import validate_input_selection
 
-LANGUAGES = Path("/usr/share/omarchy/default/i18n/locales.json")
+LANGUAGES = Path("/usr/share/sigmaos/default/i18n/locales.json")
 
 
 def validate_language(language: Any, registry: Path | None = None) -> None:
@@ -39,7 +39,7 @@ class InstallContext:
     user_configuration: dict
     user_credentials: dict
     arch_config_path: Path
-    omarchy_install: dict[str, Any]
+    sigmaos_install: dict[str, Any]
     defer_provisioning: bool = False
     # An OEM's bundle (sigmaos-iso-make --oem-config, --oem-script). Its
     # branding and agreement are for the owner a deferred install hands the
@@ -47,10 +47,10 @@ class InstallContext:
     oem_dir: Path | None = None
 
     target: Path = Path("/mnt")
-    omarchy_path: Path = Path("/usr/share/omarchy")
+    sigmaos_path: Path = Path("/usr/share/sigmaos")
     state_dir: Path = Path("/run/sigmaos-install")
-    log_path: Path = Path("/var/log/omarchy-install.log")
-    target_log_path: Path = Path("/mnt/var/log/omarchy-install.log")
+    log_path: Path = Path("/var/log/sigmaos-install.log")
+    target_log_path: Path = Path("/mnt/var/log/sigmaos-install.log")
 
     # Mutable per-run state shared across phases (e.g., 'arch_config_handler',
     # 'mirror_handler'). Phases populate as needed; later phases read.
@@ -66,25 +66,25 @@ class InstallContext:
         config_path = Path(config_str)
         creds_path = Path(creds_str)
         user_configuration = json.loads(config_path.read_text())
-        omarchy_install = user_configuration.get("omarchy_install") or _default_omarchy_install(user_configuration)
+        sigmaos_install = user_configuration.get("sigmaos_install") or _default_sigmaos_install(user_configuration)
 
         # Autoinstall configs may omit kernels, which makes archinstall default
         # to stock linux. Apply the same hardware default as the configurator,
         # while honoring an explicit selection (including storage-only configs).
         if not user_configuration.get("kernels"):
-            kernel = (omarchy_install.get("storage") or {}).get("kernel") or _default_kernel()
+            kernel = (sigmaos_install.get("storage") or {}).get("kernel") or _default_kernel()
             user_configuration["kernels"] = [kernel]
 
-        validate_input_selection(omarchy_install.get("input_method"), omarchy_install.get("input_xkb_layout", ""))
-        validate_language(omarchy_install.get("language"))
+        validate_input_selection(sigmaos_install.get("input_method"), sigmaos_install.get("input_xkb_layout", ""))
+        validate_language(sigmaos_install.get("language"))
 
         # Deferred provisioning: the whole system installs but user creation is deferred to
-        # first boot. Selected by the configurator (omarchy_install.defer_provisioning) or by
+        # first boot. Selected by the configurator (sigmaos_install.defer_provisioning) or by
         # an `defer-provisioning` marker file on an autoinstall drive, which also replaces the
         # user_credentials.json requirement.
         defer_provisioning_marker = _optional_path(os.environ.get("SIGMAOS_INSTALL_DEFER_PROVISIONING_FILE"))
-        defer_provisioning = bool(omarchy_install.get("defer_provisioning")) or defer_provisioning_marker is not None
-        omarchy_install["defer_provisioning"] = defer_provisioning
+        defer_provisioning = bool(sigmaos_install.get("defer_provisioning")) or defer_provisioning_marker is not None
+        sigmaos_install["defer_provisioning"] = defer_provisioning
 
         if creds_path.exists():
             user_credentials = json.loads(creds_path.read_text())
@@ -103,7 +103,7 @@ class InstallContext:
                 user_credentials["encryption_password"] = encryption_password
 
         arch_configuration = dict(user_configuration)
-        arch_configuration.pop("omarchy_install", None)
+        arch_configuration.pop("sigmaos_install", None)
 
         if defer_provisioning:
             # The userless invariant covers the archinstall config too: a
@@ -138,13 +138,13 @@ class InstallContext:
             user_configuration=user_configuration,
             user_credentials=user_credentials,
             arch_config_path=arch_config_path,
-            omarchy_install=omarchy_install,
+            sigmaos_install=sigmaos_install,
             defer_provisioning=defer_provisioning,
             oem_dir=_optional_path(os.environ.get("SIGMAOS_INSTALL_OEM_DIR")) if defer_provisioning else None,
             state_dir=state_dir,
         )
         disk_config = user_configuration.get("disk_config", {})
-        target_mount = omarchy_install.get("target_mount") or disk_config.get("mountpoint")
+        target_mount = sigmaos_install.get("target_mount") or disk_config.get("mountpoint")
         if target_mount:
             ctx.target = Path(target_mount)
         return ctx
@@ -160,7 +160,7 @@ class InstallContext:
 
     @property
     def mode(self) -> str:
-        if mode := self.omarchy_install.get("mode"):
+        if mode := self.sigmaos_install.get("mode"):
             return mode
         cfg_type = self.user_configuration.get("disk_config", {}).get("config_type")
         return "protected" if cfg_type == "pre_mounted_config" else "full_disk"
@@ -221,7 +221,7 @@ def hw_platform(detector: Path = HW_PLATFORM_DETECTOR) -> str:
 
 # build-iso.sh records the kernel an aarch64 image installs; x86_64 images
 # carry an empty file and pick per machine.
-ISO_KERNEL_FILE = Path("/root/omarchy_kernel")
+ISO_KERNEL_FILE = Path("/root/sigmaos_kernel")
 
 
 def iso_kernel(path: Path = ISO_KERNEL_FILE) -> str:
@@ -245,10 +245,10 @@ def _default_kernel(pci_devices: Path = Path("/sys/bus/pci/devices"), platform_k
             continue
         if vendor == "0x106b" and device_id in {"0x1801", "0x1802"}:
             return "linux-t2"
-    return "linux-omarchy"
+    return "linux-sigmaos"
 
 
-def _default_omarchy_install(user_configuration: dict) -> dict[str, Any]:
+def _default_sigmaos_install(user_configuration: dict) -> dict[str, Any]:
     disk_config = user_configuration.get("disk_config", {})
     mode = "protected" if disk_config.get("config_type") == "pre_mounted_config" else "full_disk"
     return {

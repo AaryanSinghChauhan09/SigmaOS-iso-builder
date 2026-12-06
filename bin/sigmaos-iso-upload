@@ -1,12 +1,12 @@
 #!/bin/bash
 
 if [ $# -eq 0 ]; then
-  echo "Usage: omarchy-iso-upload [release/omarchy.iso]"
+  echo "Usage: sigmaos-iso-upload [release/sigmaos.iso]"
   exit 1
 fi
 
 if [[ ! -f ~/.config/rclone/rclone.conf ]]; then
-  echo "You must first configure rclone with the R2 credentials: omarchy-iso-rclone-config"
+  echo "You must first configure rclone with the R2 credentials: sigmaos-iso-rclone-config"
   exit 1
 fi
 
@@ -15,14 +15,14 @@ fi
 # hidden by a checksum that did.
 status=0
 
-rclone copy "$1" Omarchy:omarchy/ -P || status=1
+rclone copy "$1" Omarchy:sigmaos/ -P || status=1
 
 # The signature and the checksum are only worth anything to someone who can
 # reach them beside the ISO, so they go up in the same run rather than a step
 # a release can finish without.
 for sidecar in "$1.sig" "$1.sha256" "$1.mirror-snapshot.txt"; do
   if [[ -f $sidecar ]]; then
-    rclone copy "$sidecar" Omarchy:omarchy/ -P || status=1
+    rclone copy "$sidecar" Omarchy:sigmaos/ -P || status=1
   fi
 done
 

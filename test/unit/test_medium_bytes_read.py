@@ -34,7 +34,7 @@ class MediumBytesReadTest(unittest.TestCase):
 
     def test_no_block_device_answers_none(self):
         self.assertIsNone(self.read(None))
-        self.assertIsNone(self.read("10.0.2.2:/srv/omarchy"))
+        self.assertIsNone(self.read("10.0.2.2:/srv/sigmaos"))
         self.assertIsNone(self.read("/dev/sda1"))  # no stat file
         self.assertIsNone(self.read("/dev/sda1", "garbage\n"))
 

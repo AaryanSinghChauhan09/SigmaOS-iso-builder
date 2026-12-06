@@ -12,7 +12,7 @@ import tempfile
 import time
 
 STATE = Path("/run/sigmaos-luks-calibration/result.json")
-UNIT = "omarchy-luks-calibrate.service"
+UNIT = "sigmaos-luks-calibrate.service"
 ITER_TIME = 2000
 KEY_SIZE = 512
 MIN_MEMORY = 65536
@@ -183,7 +183,7 @@ def new_volume_key(key_size: int = KEY_SIZE) -> Path:
     format just did (2 s at the installer's iter-time). The kernel's
     generator, as luksFormat --use-urandom would use; the caller removes the
     file once the volume is open."""
-    fd, name = tempfile.mkstemp(dir=VOLUME_KEY_DIR, prefix="omarchy-volume-key-")
+    fd, name = tempfile.mkstemp(dir=VOLUME_KEY_DIR, prefix="sigmaos-volume-key-")
     with os.fdopen(fd, "wb") as stream:
         stream.write(os.urandom(key_size // 8))
     return Path(name)
@@ -239,7 +239,7 @@ def main() -> None:
                    "--pbkdf", "argon2id", "--key-size", "512", "--iter-time", "2000", "-"]
         os.execvp("cryptsetup", format_command(command, Path(sys.argv[3]) if len(sys.argv) == 4 else None))
     else:
-        raise SystemExit("usage: omarchy-luks-calibrate calibrate | volume-key | format DEVICE [VOLUME-KEY]")
+        raise SystemExit("usage: sigmaos-luks-calibrate calibrate | volume-key | format DEVICE [VOLUME-KEY]")
 
 
 if __name__ == "__main__":

@@ -7,10 +7,10 @@
 # (`sigmaos-iso-make --dev-ssh <file>`), with password and keyboard-interactive
 # login switched off:
 #
-#   live ISO          ssh root@<address>   (hostname omarchy-n1x-rescue)
+#   live ISO          ssh root@<address>   (hostname sigmaos-n1x-rescue)
 #   installed system  ssh root@<address>   or  <user>@<address>
 #
-# With no argument it prepares the live ISO (omarchy-n1x-dev-ssh.service runs
+# With no argument it prepares the live ISO (sigmaos-n1x-dev-ssh.service runs
 # it before sshd starts): root's key, the sshd drop-in, and the key appended to
 # /root/authorized_keys. The live ISO already hands that file to the installer
 # (--authorized-keys-file), whose configure_ssh_access phase authorizes the
@@ -24,23 +24,23 @@
 # image does not. Removal from the source: delete builder/n1x-dev-ssh/, the
 # --dev-ssh flag, its block in builder/build-iso.sh and configure_dev_ssh in
 # the orchestrator. On an installed machine: remove
-# /etc/ssh/sshd_config.d/05-omarchy-n1x-dev-ssh.conf, the key from
+# /etc/ssh/sshd_config.d/05-sigmaos-n1x-dev-ssh.conf, the key from
 # /root/.ssh/authorized_keys and ~/.ssh/authorized_keys, and run
 # `sudo systemctl disable --now sshd` if nothing else needs it.
 
 set -euo pipefail
 
-key_file=${SIGMAOS_N1X_DEV_SSH_KEYS:-${OMARCHY_N1X_DEV_SSH_KEYS:-/usr/local/share/omarchy-n1x-dev-ssh/authorized_keys}}
+key_file=${SIGMAOS_N1X_DEV_SSH_KEYS:-${SIGMAOS_N1X_DEV_SSH_KEYS:-/usr/local/share/sigmaos-n1x-dev-ssh/authorized_keys}}
 
 target=""
 case ${1:-} in
   "") ;;
   --target)
     target=${2:?--target needs the installed root}
-    [[ -d $target/etc ]] || { echo "omarchy-n1x-dev-ssh: $target is not a root filesystem" >&2; exit 1; }
+    [[ -d $target/etc ]] || { echo "sigmaos-n1x-dev-ssh: $target is not a root filesystem" >&2; exit 1; }
     ;;
   *)
-    echo "Usage: omarchy-n1x-dev-ssh [--target DIR]" >&2
+    echo "Usage: sigmaos-n1x-dev-ssh [--target DIR]" >&2
     exit 2
     ;;
 esac
@@ -63,8 +63,8 @@ append_keys "$target/root/.ssh/authorized_keys"
 # drop-in the live ISO and the installed system ship, including releng's
 # 10-archiso.conf, which turns root password login on.
 install -d -m0755 "$target/etc/ssh/sshd_config.d"
-cat >"$target/etc/ssh/sshd_config.d/05-omarchy-n1x-dev-ssh.conf" <<'CONF'
-# DEV ONLY (omarchy-n1x-dev-ssh): the development key, no passwords.
+cat >"$target/etc/ssh/sshd_config.d/05-sigmaos-n1x-dev-ssh.conf" <<'CONF'
+# DEV ONLY (sigmaos-n1x-dev-ssh): the development key, no passwords.
 PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no

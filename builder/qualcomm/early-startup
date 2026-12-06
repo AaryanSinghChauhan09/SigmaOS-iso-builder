@@ -89,7 +89,7 @@ qcom_startup_firmware_present() {
 }
 
 # The OEM packages' ADSP firmware is too big for the live UKI (GRUB has to
-# place the whole UKI in memory, omarchy-iso#128), so the ISO carries it as
+# place the whole UKI in memory, sigmaos-iso#128), so the ISO carries it as
 # plain files under <archisobasedir>/<arch>/qcom-firmware with a SHA256SUMS
 # list. Copy the files this board names into the initramfs before the
 # firmware driver loads. The medium is unmounted again before anything can

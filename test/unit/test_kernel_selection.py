@@ -1,4 +1,4 @@
-"""Fresh installs use the Omarchy kernel, except for T2 Macs."""
+"""Fresh installs use the SigmaOS kernel, except for T2 Macs."""
 
 import json
 import os
@@ -28,11 +28,11 @@ class KernelSelectionTest(unittest.TestCase):
         probe = re.search(r"^detect_kernel\(\) \{\n.*?^\}", configurator, re.M | re.S)
         self.assertIsNotNone(probe)
         cases = [
-            ("00:02.0 VGA compatible controller [0300]: Intel [8086:b080]", "linux-omarchy"),
-            ("00:01.0 Ethernet controller [0200]: Apple [106b:2001]", "linux-omarchy"),
+            ("00:02.0 VGA compatible controller [0300]: Intel [8086:b080]", "linux-sigmaos"),
+            ("00:01.0 Ethernet controller [0200]: Apple [106b:2001]", "linux-sigmaos"),
             ("04:00.0 Mass storage controller [0180]: Apple [106b:1801]", "linux-t2"),
             ("04:00.0 Mass storage controller [0180]: Apple [106b:1802]", "linux-t2"),
-            ("", "linux-omarchy"),
+            ("", "linux-sigmaos"),
         ]
         for devices, expected in cases:
             with self.subTest(devices=devices):
@@ -46,8 +46,8 @@ class KernelSelectionTest(unittest.TestCase):
 
     def test_unattended_kernel_default_uses_pci_hardware(self):
         for vendor, device, expected in [
-            ("0x8086", "0xb080", "linux-omarchy"),
-            ("0x106b", "0x2001", "linux-omarchy"),
+            ("0x8086", "0xb080", "linux-sigmaos"),
+            ("0x106b", "0x2001", "linux-sigmaos"),
             ("0x106b", "0x1801", "linux-t2"),
             ("0x106b", "0x1802", "linux-t2"),
         ]:
@@ -59,17 +59,17 @@ class KernelSelectionTest(unittest.TestCase):
                 (slot / "device").write_text(device + "\n")
                 self.assertEqual(context._default_kernel(pci), expected)
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(context._default_kernel(Path(tmp)), "linux-omarchy")
+            self.assertEqual(context._default_kernel(Path(tmp)), "linux-sigmaos")
 
     def test_context_passes_effective_kernels_to_archinstall(self):
         for config, default, expected in [
-            ({}, "linux-omarchy", ["linux-omarchy"]),
-            ({"kernels": []}, "linux-omarchy", ["linux-omarchy"]),
+            ({}, "linux-sigmaos", ["linux-sigmaos"]),
+            ({"kernels": []}, "linux-sigmaos", ["linux-sigmaos"]),
             ({"kernels": None}, "linux-t2", ["linux-t2"]),
             ({}, "linux-t2", ["linux-t2"]),
-            ({"kernels": ["linux-lts"]}, "linux-omarchy", ["linux-lts"]),
-            ({"kernels": ["linux-omarchy", "linux-lts"]}, "linux-t2", ["linux-omarchy", "linux-lts"]),
-            ({"omarchy_install": {"storage": {"kernel": "linux-t2"}}}, "linux-omarchy", ["linux-t2"]),
+            ({"kernels": ["linux-lts"]}, "linux-sigmaos", ["linux-lts"]),
+            ({"kernels": ["linux-sigmaos", "linux-lts"]}, "linux-t2", ["linux-sigmaos", "linux-lts"]),
+            ({"sigmaos_install": {"storage": {"kernel": "linux-t2"}}}, "linux-sigmaos", ["linux-t2"]),
         ]:
             with self.subTest(config=config, default=default), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
@@ -94,8 +94,8 @@ class KernelSelectionTest(unittest.TestCase):
         # kernel's, so only a kernel the image lacks (linux-t2) costs a pacman
         # run, straight after the base delta; and a failure there must still
         # restore the pacman hooks and release the package cache.
-        in_image = {"linux-omarchy-headers"}
-        for kernels in (["linux-omarchy"], ["linux-t2"], ["linux-omarchy", "linux-lts"]):
+        in_image = {"linux-sigmaos-headers"}
+        for kernels in (["linux-sigmaos"], ["linux-t2"], ["linux-sigmaos", "linux-lts"]):
             for fail_headers in (False, True):
                 with self.subTest(kernels=kernels, fail_headers=fail_headers), ExitStack() as stack:
                     events = []
@@ -115,7 +115,7 @@ class KernelSelectionTest(unittest.TestCase):
                     ctx = types.SimpleNamespace(
                         state={"arch_config_handler": types.SimpleNamespace(config=config), "mirror_handler": None},
                         target=Path("/unused"), tailscale_authkey_path=None, defer_provisioning=False,
-                        omarchy_install={},
+                        sigmaos_install={},
                     )
                     # _start_target_keyring_init starts a real systemd-run unit
                     # on whatever machine runs the tests, left running
@@ -154,7 +154,7 @@ class KernelSelectionTest(unittest.TestCase):
                     unmount.assert_called_once_with(ctx)
 
     def test_validation_rejects_missing_or_mismatched_headers(self):
-        for kernel in ("linux-omarchy", "linux-t2"):
+        for kernel in ("linux-sigmaos", "linux-t2"):
             with self.subTest(kernel=kernel), tempfile.TemporaryDirectory() as tmp:
                 target = Path(tmp)
                 ctx = types.SimpleNamespace(target=target)
@@ -200,9 +200,9 @@ class KernelSelectionTest(unittest.TestCase):
 
     def test_boot_validation_uses_default_or_explicit_kernel(self):
         for storage, configuration, expected in [
-            ({}, {}, "linux-omarchy"),
+            ({}, {}, "linux-sigmaos"),
             ({}, {"kernels": ["linux-t2"]}, "linux-t2"),
-            ({"kernel": "linux-t2"}, {"kernels": ["linux-omarchy"]}, "linux-t2"),
+            ({"kernel": "linux-t2"}, {"kernels": ["linux-sigmaos"]}, "linux-t2"),
             ({}, {"kernels": ["linux-lts"]}, "linux-lts"),
         ]:
             # The fixtures are x86_64 ones; the Limine binary checked follows the host.
@@ -212,21 +212,21 @@ class KernelSelectionTest(unittest.TestCase):
                 files = {
                     f"usr/lib/modules/7.2-test/pkgbase": expected + "\n",
                     "usr/lib/modules/7.2-test/build/include/config/kernel.release": "7.2-test\n",
-                    "boot/limine.conf": "/Omarchy\n",
+                    "boot/limine.conf": "/SigmaOS\n",
                     "etc/kernel/cmdline": "root=UUID=test\n",
-                    "etc/default/limine": "CUSTOM_UKI_NAME=omarchy\n",
+                    "etc/default/limine": "CUSTOM_UKI_NAME=sigmaos\n",
                     "boot/EFI/limine/limine_x64.efi": "bootloader",
                     # A full-disk install deploys the fallback loader too;
                     # without it validate_boot warns that none is there.
                     "boot/EFI/BOOT/BOOTX64.EFI": "bootloader",
-                    f"boot/EFI/Linux/omarchy_{expected}.efi": "UKI",
+                    f"boot/EFI/Linux/sigmaos_{expected}.efi": "UKI",
                 }
                 for name, content in files.items():
                     path = target / name
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text(content)
                 ctx = types.SimpleNamespace(
-                    target=target, omarchy_install={"storage": storage},
+                    target=target, sigmaos_install={"storage": storage},
                     user_configuration=configuration, encrypt=False,
                     is_protected=False, defer_provisioning=False,
                 )
@@ -237,7 +237,7 @@ class KernelSelectionTest(unittest.TestCase):
                          "entries": {"0001": "Limine\tHD(1,GPT,test)/\\EFI\\limine\\limine_x64.efi"},
                      }):
                     phases_impl.validate_boot(ctx)
-                    (target / f"boot/EFI/Linux/omarchy_{expected}.efi").unlink()
+                    (target / f"boot/EFI/Linux/sigmaos_{expected}.efi").unlink()
                     with self.assertRaisesRegex(RuntimeError, "missing or empty"):
                         phases_impl.validate_boot(ctx)
 
@@ -247,23 +247,23 @@ class KernelSelectionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             files = {
-                "usr/lib/modules/7.2-omarchy/pkgbase": "linux-omarchy\n",
-                "usr/lib/modules/7.2-omarchy/build/include/config/kernel.release": "7.2-omarchy\n",
+                "usr/lib/modules/7.2-sigmaos/pkgbase": "linux-sigmaos\n",
+                "usr/lib/modules/7.2-sigmaos/build/include/config/kernel.release": "7.2-sigmaos\n",
                 "usr/lib/modules/7.2-t2/pkgbase": "linux-t2\n",
                 "usr/lib/modules/7.2-t2/build/include/config/kernel.release": "7.2-t2\n",
-                "boot/limine.conf": "/Omarchy\n",
+                "boot/limine.conf": "/SigmaOS\n",
                 "etc/kernel/cmdline": "root=UUID=test\n",
-                "etc/default/limine": "CUSTOM_UKI_NAME=omarchy\n",
+                "etc/default/limine": "CUSTOM_UKI_NAME=sigmaos\n",
                 "boot/EFI/limine/limine_x64.efi": "bootloader",
                 "boot/EFI/BOOT/BOOTX64.EFI": "bootloader",
-                "boot/EFI/Linux/omarchy_linux-omarchy.efi": "UKI",
+                "boot/EFI/Linux/sigmaos_linux-sigmaos.efi": "UKI",
             }
             for name, content in files.items():
                 path = target / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content)
             ctx = types.SimpleNamespace(
-                target=target, omarchy_install={"storage": {"kernel": "linux-t2"}},
+                target=target, sigmaos_install={"storage": {"kernel": "linux-t2"}},
                 user_configuration={}, encrypt=False,
                 is_protected=False, defer_provisioning=False,
             )
@@ -272,9 +272,9 @@ class KernelSelectionTest(unittest.TestCase):
                  mock.patch.object(phases_impl, "_read_efibootmgr", return_value={
                      "entries": {"0001": "Limine\tHD(1,GPT,test)"},
                  }):
-                with self.assertRaisesRegex(RuntimeError, "omarchy_linux-t2.efi missing or empty"):
+                with self.assertRaisesRegex(RuntimeError, "sigmaos_linux-t2.efi missing or empty"):
                     phases_impl.validate_boot(ctx)
-                (target / "boot/EFI/Linux/omarchy_linux-t2.efi").write_text("UKI")
+                (target / "boot/EFI/Linux/sigmaos_linux-t2.efi").write_text("UKI")
                 phases_impl.validate_boot(ctx)
 
 

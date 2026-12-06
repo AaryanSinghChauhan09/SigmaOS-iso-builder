@@ -7,7 +7,7 @@ hook compiles the layout named by /etc/vconsole.conf into the initramfs. The
 installer writes the user's choice to the target afterwards, so a UKI that is
 only copied keeps the image's layout — and the LUKS passphrase prompt runs from
 that initramfs. A passphrase enrolled under AZERTY is then untypeable at a
-QWERTY prompt and the owner is locked out of a fresh install (omarchy#8196).
+QWERTY prompt and the owner is locked out of a fresh install (sigmaos#8196).
 
 Two failure directions, and the test pins both, because they trade off against
 each other and the tempting default is wrong in one of them:
@@ -76,7 +76,7 @@ class PrebuiltUkiKeymapTest(unittest.TestCase):
     # --- the lockout must be caught -----------------------------------------
 
     def test_non_us_layout_against_an_empty_record_rebuilds(self):
-        """omarchy#8196 exactly: image baked us, user picked uk."""
+        """sigmaos#8196 exactly: image baked us, user picked uk."""
         self.assertEqual(self.stale(recorded="\n", chosen="uk"), "uk")
 
     def test_non_us_layout_against_an_absent_record_rebuilds(self):

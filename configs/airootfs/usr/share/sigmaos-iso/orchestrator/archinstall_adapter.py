@@ -34,7 +34,7 @@ The canonical call sequence (mirrored from archinstall.scripts.guided.py) is:
         inst.enable_service(services)
         inst.genfstab()
 
-Our orchestrator installs Omarchy's Limine files directly instead of invoking
+Our orchestrator installs SigmaOS's Limine files directly instead of invoking
 archinstall's bootloader helper, so EFI paths and efibootmgr labels are ours
 from the start.
 """
@@ -353,14 +353,14 @@ def perform_filesystem_operations(arch_config: ArchConfig, throwaway_root_fs: bo
                 info(f"› partition commit lost a udev race (attempt {attempt}/{attempts}); retrying")
 
 
-class OmarchyInstaller(Installer):
+class SigmaOSInstaller(Installer):
     """archinstall's Installer, without its request to report our failures.
 
     Installer.__exit__ answers any exception inside `with Installer(...)` with
     "Please submit this issue (and file) to
     https://github.com/archlinux/archinstall/issues". Most of what runs in that
-    block here is Omarchy's own install (the root image, Limine, efibootmgr),
-    so Omarchy's failures would be filed with archinstall
+    block here is SigmaOS's own install (the root image, Limine, efibootmgr),
+    so SigmaOS's failures would be filed with archinstall
     (archlinux/archinstall#4773: an efibootmgr refusal in phases_impl). The
     phase runner reports a failure itself, with its own log; on the way out
     this keeps only archinstall's copy of its log to the install medium."""
@@ -426,7 +426,7 @@ def open_installer(
     /mnt is left clean for a retry."""
     if not arch_config.disk_config:
         raise RuntimeError("disk_config missing from arch config")
-    with OmarchyInstaller(
+    with SigmaOSInstaller(
         mountpoint,
         arch_config.disk_config,
         kernels=arch_config.kernels,
@@ -465,7 +465,7 @@ def target_has_package(target: Path, name: str) -> bool:
 def target_package_names(target: Path) -> set[str]:
     """The names of the packages installed in the target, and not what they
     provide: for checking that the image carries the very packages this ISO
-    names (omarchy-dev provides omarchy, but a stable ISO's image must not
+    names (sigmaos-dev provides sigmaos, but a stable ISO's image must not
     hold it). Each local database entry is name-pkgver-pkgrel, and neither
     pkgver nor pkgrel may contain a hyphen, so the name is what is left of
     the last two."""
@@ -567,7 +567,7 @@ def setup_zram_swap(installer: Installer) -> None:
     """Installer.setup_swap without its pacman.strap('zram-generator'): the
     root image carries the package. Enables the zram unit and records that
     zram is on, as archinstall 4.4 does. Its /etc zram-generator.conf is not
-    reproduced: omarchy-settings ships the tuning as a vendor drop-in and the
+    reproduced: sigmaos-settings ships the tuning as a vendor drop-in and the
     orchestrator removed archinstall's copy anyway."""
     if not target_has_package(installer.target, "zram-generator"):
         installer.pacman.strap("zram-generator")

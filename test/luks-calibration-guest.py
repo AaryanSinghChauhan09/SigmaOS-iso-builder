@@ -78,7 +78,7 @@ def exercise_formats(calibration, Luks2, report, expect_no_cache=False):
                     elapsed = time.monotonic() - start
                     output = ''
                 else:
-                    result, elapsed = command(['omarchy-luks-calibrate', 'format', str(image)], input=password)
+                    result, elapsed = command(['sigmaos-luks-calibrate', 'format', str(image)], input=password)
                     output = result.stderr.decode()
                     assert ('Using this boot' in output) == (mode == 'cached'), output
                 result, _ = command(['cryptsetup', 'luksDump', '--dump-json-metadata', str(image)])
@@ -148,24 +148,24 @@ def exercise_volume_key(Luks2, report):
         def archinstall(path, name):
             handler = Luks2(path, mapper_name=name, password=password)
             handler.encrypt(iter_time=2000)
-            volume_key = handler.omarchy_volume_key
+            volume_key = handler.sigmaos_volume_key
             assert volume_key.stat().st_mode & 0o777 == 0o600 and volume_key.stat().st_size == 64, volume_key
             start = time.monotonic()
             handler.unlock()
             return volume_key, time.monotonic() - start
 
         def free_space(path, name):
-            result, _ = command(['omarchy-luks-calibrate', 'volume-key'], text=True)
+            result, _ = command(['sigmaos-luks-calibrate', 'volume-key'], text=True)
             volume_key = Path(result.stdout.strip())
             assert volume_key.stat().st_mode & 0o777 == 0o600 and volume_key.stat().st_size == 64, volume_key
-            command(['omarchy-luks-calibrate', 'format', str(path), str(volume_key)], input=password)
+            command(['sigmaos-luks-calibrate', 'format', str(path), str(volume_key)], input=password)
             _, seconds = command(['cryptsetup', 'open', *flags, '--volume-key-file', str(volume_key), str(path), name])
             volume_key.unlink()
             return volume_key, seconds
 
         report['volume_key'] = {}
         for caller in (archinstall, free_space):
-            name = f'omarchy-test-{caller.__name__.replace("_", "-")}'
+            name = f'sigmaos-test-{caller.__name__.replace("_", "-")}'
             path = image(caller.__name__)
             volume_key, opened = caller(path, name)
             try:

@@ -16,7 +16,7 @@ VENTOY_VERSION=1.1.18
 VENTOY_SHA256=d86ff9de63d94c8b8f1f6b14d23c55af4b88e8207bf2893890892a6a97b1ad54
 
 if (($# != 2)); then
-  echo "Usage: omarchy-iso-test-ventoy-disk <omarchy.iso> <ventoy.img>" >&2
+  echo "Usage: sigmaos-iso-test-ventoy-disk <sigmaos.iso> <ventoy.img>" >&2
   exit 1
 fi
 iso=$(realpath "$1")
@@ -24,7 +24,7 @@ out=$(realpath -m "$2")
 [[ -f $iso ]] || { echo "No such ISO: $iso" >&2; exit 1; }
 
 # Ventoy2Disk.sh stops without parted and retries mkfs.vfat for 20 s without
-# it, and says so only on the output this script hides. Omarchy ships no
+# it, and says so only on the output this script hides. SigmaOS ships no
 # parted, so name what is missing before anything starts.
 missing=()
 command -v parted >/dev/null || missing+=(parted)

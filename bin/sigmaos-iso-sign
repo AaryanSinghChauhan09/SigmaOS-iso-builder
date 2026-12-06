@@ -3,12 +3,12 @@
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
-  echo "usage: omarchy-iso-sign [release/omarchy.iso]"
+  echo "usage: sigmaos-iso-sign [release/sigmaos.iso]"
   exit 1
 fi
 
 iso="$1"
-key_ref="op://Shared/Omarchy GPG Private Key/omarchy-private.asc"
+key_ref="op://Shared/SigmaOS GPG Private Key/sigmaos-private.asc"
 
 if [[ ! -f $iso ]]; then
   echo "ISO not found: $iso" >&2

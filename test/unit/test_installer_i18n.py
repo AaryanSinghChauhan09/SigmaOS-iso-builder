@@ -23,10 +23,10 @@ SOURCES = (
     ROOT / "configs/airootfs/usr/local/bin/sigmaos-install-dashboard",
 )
 SIGMAOS_CANDIDATES = (
-    Path(os.environ.get("OMARCHY_PATH", "/nonexistent")),
-    Path("/omarchy-source"),
-    ROOT.parent / "omarchy",
-    Path("/usr/share/omarchy"),
+    Path(os.environ.get("SIGMAOS_PATH", "/nonexistent")),
+    Path("/sigmaos-source"),
+    ROOT.parent / "sigmaos",
+    Path("/usr/share/sigmaos"),
 )
 TERMINUS = Path("/usr/share/kbd/consolefonts")
 PLACEHOLDER = re.compile(r"%\d")
@@ -53,7 +53,7 @@ def catalogs():
     return {path.stem: json.loads(path.read_text()) for path in sorted(I18N.glob("*.json"))}
 
 
-def omarchy_file(relative):
+def sigmaos_file(relative):
     for root in SIGMAOS_CANDIDATES:
         if (root / relative).is_file():
             return root / relative
@@ -97,12 +97,12 @@ class CatalogTest(unittest.TestCase):
                     with self.subTest(code=code, key=key):
                         self.assertLessEqual(columns(line.replace("%1", tip)), 80)
 
-    def test_codes_are_omarchy_languages(self):
-        registry = omarchy_file("default/i18n/locales.json")
+    def test_codes_are_sigmaos_languages(self):
+        registry = sigmaos_file("default/i18n/locales.json")
         for code in self.catalogs:
             self.assertRegex(code, r"^[a-z]{2,3}(-[A-Z]{2})?$")
         if registry is None:
-            self.skipTest("no Omarchy runtime to read the language registry from")
+            self.skipTest("no SigmaOS runtime to read the language registry from")
         self.assertLessEqual(set(self.catalogs), set(json.loads(registry.read_text())))
 
     def test_every_key_is_used_and_every_used_key_exists(self):
@@ -149,15 +149,15 @@ class LanguageDefaultsTest(unittest.TestCase):
 
     def test_every_language_in_the_picker_has_defaults(self):
         self.assertLessEqual(set(catalogs()), set(self.defaults))
-        registry = omarchy_file("default/i18n/locales.json")
+        registry = sigmaos_file("default/i18n/locales.json")
         if registry is None:
-            self.skipTest("no Omarchy runtime to read the language registry from")
+            self.skipTest("no SigmaOS runtime to read the language registry from")
         self.assertEqual(set(self.defaults), set(json.loads(registry.read_text())))
 
     def test_every_keyboard_is_a_row_of_the_setup_form(self):
-        form = omarchy_file("install/provisioning/setup-form.sh")
+        form = sigmaos_file("install/provisioning/setup-form.sh")
         if form is None:
-            self.skipTest("no Omarchy runtime to read the setup form from")
+            self.skipTest("no SigmaOS runtime to read the setup form from")
         rows = re.search(r"SIGMAOS_KEYBOARD_LAYOUTS=\$'(.*?)'\n", form.read_text(), re.DOTALL).group(1).splitlines()
         labels = {row.split("|")[0] for row in rows}
         for code, defaults in self.defaults.items():
@@ -184,7 +184,7 @@ class LanguageDefaultsTest(unittest.TestCase):
 
 class ConsoleFontTest(unittest.TestCase):
     def test_the_live_console_font_draws_every_translated_string(self):
-        registry = omarchy_file("default/i18n/locales.json")
+        registry = sigmaos_file("default/i18n/locales.json")
         names = json.loads(registry.read_text()) if registry else {}
         module = console_font()
         for size in ("16", "32"):
@@ -303,7 +303,7 @@ class KmsconLanguageTest(unittest.TestCase):
 
     def test_display_width_counts_cjk_as_two_columns(self):
         # Centering uses it: by characters, Chinese lands half its width too far right.
-        self.assertEqual(self.shell('display_width "Omarchy 安装完成，用时 1m"'), "25")
+        self.assertEqual(self.shell('display_width "SigmaOS 安装完成，用时 1m"'), "25")
         self.assertEqual(self.shell('display_width "abc…—·"'), "6")
         self.assertEqual(self.shell('display_width "今すぐ再起動 OK"'), "15")
         self.assertEqual(self.shell('display_width "지금 다시 시작"'), "14")
@@ -346,7 +346,7 @@ class ConsoleFontLoadTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             share = Path(directory)
             shutil.copy(SHARE / "i18n.sh", share / "i18n.sh")
-            (share / "console-font.sh").write_text(f"omarchy_console_font() {{ {routine}; }}\n")
+            (share / "console-font.sh").write_text(f"sigmaos_console_font() {{ {routine}; }}\n")
             for tool in ("showconsolefont", "setfont", "python3"):
                 (share / tool).write_text(f'#!/bin/bash\necho {tool} >>"{share}/own-path"\nexit 1\n')
                 (share / tool).chmod(0o755)
@@ -376,9 +376,9 @@ class RegionMarkerTest(unittest.TestCase):
             path = Path(share) / "preset.json"
             if preset is not None:
                 path.write_text(json.dumps(preset))
-            ctx = types.SimpleNamespace(target=Path(target), omarchy_install={})
+            ctx = types.SimpleNamespace(target=Path(target), sigmaos_install={})
             phases_impl._write_region_marker(ctx, path)
-            marker = Path(target) / "etc/omarchy/region"
+            marker = Path(target) / "etc/sigmaos/region"
             return (marker.read_text(), oct(marker.stat().st_mode & 0o777)) if marker.exists() else None
 
     def test_a_presets_region_reaches_the_target_and_nothing_else_writes_one(self):
@@ -412,9 +412,9 @@ class PresetTest(unittest.TestCase):
                 self.assertIn(language, languages)
 
     def test_the_keyboard_is_a_row_of_the_setup_form(self):
-        form = omarchy_file("install/provisioning/setup-form.sh")
+        form = sigmaos_file("install/provisioning/setup-form.sh")
         if form is None:
-            self.skipTest("no Omarchy runtime to read the setup form from")
+            self.skipTest("no SigmaOS runtime to read the setup form from")
         rows = re.search(r"SIGMAOS_KEYBOARD_LAYOUTS=\$'(.*?)'\n", form.read_text(), re.DOTALL).group(1).splitlines()
         labels = {row.split("|")[0] for row in rows}
         for code, keyboard in self.each("keyboard"):
@@ -427,9 +427,9 @@ class PresetTest(unittest.TestCase):
                 self.assertTrue(Path("/usr/share/zoneinfo", timezone).is_file(), timezone)
 
     def test_the_region_is_a_profile_of_the_runtime(self):
-        apply = omarchy_file("bin/omarchy-apply-pacman")
+        apply = sigmaos_file("bin/sigmaos-apply-pacman")
         if apply is None:
-            self.skipTest("no Omarchy runtime with region profiles")
+            self.skipTest("no SigmaOS runtime with region profiles")
         for code, region in self.each("region"):
             with self.subTest(code=code):
                 self.assertTrue((apply.parents[1] / "default/regions" / region / "pacman").is_dir(), region)
@@ -463,9 +463,9 @@ class PresetTest(unittest.TestCase):
 class LanguageMarkerTest(unittest.TestCase):
     def marker(self, language):
         with tempfile.TemporaryDirectory() as directory:
-            ctx = types.SimpleNamespace(target=Path(directory), omarchy_install={"language": language})
+            ctx = types.SimpleNamespace(target=Path(directory), sigmaos_install={"language": language})
             phases_impl._write_language_marker(ctx)
-            marker = Path(directory) / "etc/omarchy/language"
+            marker = Path(directory) / "etc/sigmaos/language"
             return marker.read_text() if marker.exists() else None
 
     def test_a_chosen_language_reaches_the_target_and_english_writes_nothing(self):

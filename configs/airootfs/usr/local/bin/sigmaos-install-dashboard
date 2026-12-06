@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Foreground Omarchy ISO install UI supervisor.
+# Foreground SigmaOS ISO install UI supervisor.
 #
 # This process is the only owner of the visible install UI. It launches the
 # actual installer as a non-interactive child, sends child output to the support
@@ -22,7 +22,7 @@ shift
 INSTALL_CMD=("$@")
 
 TTY_PATH="${SIGMAOS_DASHBOARD_TTY:-/dev/tty}"
-LOGO_PATH="${OMARCHY_PATH:-/usr/share/omarchy}/logo.txt"
+LOGO_PATH="${SIGMAOS_PATH:-/usr/share/sigmaos}/logo.txt"
 
 # Speak the language picked in the configurator; t <key> [args].
 INSTALLER_I18N="${INSTALLER_I18N:-/usr/share/sigmaos-iso/i18n.sh}"
@@ -33,12 +33,12 @@ i18n_load "${SIGMAOS_ISO_LANGUAGE:-en}"
 i18n_console_font "$TTY_PATH"
 
 # The traced-icon progress screen is vendored from the runtime package this ISO
-# bundles, as setup-form.sh is, because first-boot setup (omarchy-provision-owner)
+# bundles, as setup-form.sh is, because first-boot setup (sigmaos-provision-owner)
 # draws the same screen and the two must never drift apart. On the ISO that
 # vendored copy is what loads; a dry run outside the ISO falls back to the
-# omarchy checkout OMARCHY_PATH points at.
+# sigmaos checkout SIGMAOS_PATH points at.
 PROGRESS_ICON="${PROGRESS_ICON:-/usr/share/sigmaos-iso/progress-icon.sh}"
-[[ -r $PROGRESS_ICON ]] || PROGRESS_ICON="${OMARCHY_PATH:-/usr/share/omarchy}/install/provisioning/progress-icon.sh"
+[[ -r $PROGRESS_ICON ]] || PROGRESS_ICON="${SIGMAOS_PATH:-/usr/share/sigmaos}/install/provisioning/progress-icon.sh"
 if [[ ! -r $PROGRESS_ICON ]]; then
   echo "ERROR: shared progress screen not found at $PROGRESS_ICON" >&2
   exit 1
@@ -180,7 +180,7 @@ FINISH_TOP_ROW=2
 #          tau is a shape constant, not a duration prediction.
 #   work   phase_progress from the state file where a phase publishes one:
 #          the boot-time hash of the medium in "Preparing install target",
-#          and the root image landing in "Installing Arch + Omarchy". That
+#          and the root image landing in "Installing Arch + SigmaOS". That
 #          phase also counts packages installed / PKG_TOTAL: libalpm makes
 #          one directory per package under <target>/var/lib/pacman/local,
 #          and the denominator comes from build-iso.sh. The image brings
@@ -280,7 +280,7 @@ render_logo() {
       printf '\r%s%s%b%s%b\n' "$CLEAR_LINE" "$pad" "$GREEN" "$line" "$RESET"
     done <"$LOGO_PATH"
   else
-    center "${GREEN}Omarchy${RESET}" "$CONTENT_WIDTH"
+    center "${GREEN}SigmaOS${RESET}" "$CONTENT_WIDTH"
   fi
 }
 
@@ -358,7 +358,7 @@ install_progress() {
     "Starting installation")      lo=10  hi=20   tau=2   ;;
     "Preparing live environment") lo=20  hi=40   tau=2   ;;
     "Preparing install target")   lo=40  hi=260  tau=8   ;;
-    "Installing Arch + Omarchy")  lo=260 hi=760  tau=18  pkg_signal=1 ;;
+    "Installing Arch + SigmaOS")  lo=260 hi=760  tau=18  pkg_signal=1 ;;
     "Configuring system")         lo=760 hi=830  tau=3   ;;
     "Staging provisioning")       lo=830 hi=835  tau=2   ;;
     "Finalizing Limine boot")     lo=835 hi=935  tau=3   ;;
@@ -501,9 +501,9 @@ install_duration() {
     [[ -n $duration ]] && { printf '%s' "$duration"; return 0; }
   fi
 
-  for path in /mnt/var/log/omarchy-install.log "$LOG_FILE"; do
+  for path in /mnt/var/log/sigmaos-install.log "$LOG_FILE"; do
     [[ -f $path ]] || continue
-    for prefix in Total Omarchy; do
+    for prefix in "SigmaOS setup"; do
       line="$(grep "^$prefix:" "$path" 2>/dev/null | tail -n 1 || true)"
       [[ -n $line ]] || continue
       duration="${line#*:}"
@@ -610,7 +610,7 @@ release_target() {
   # Swapoff, umount, mapper close — shared with the orchestrator's failure
   # cleanup. On failure the script names the holders on stderr; forward that
   # into the install log, where the diagnosis is worth more than a shrug.
-  if ! out=$(omarchy-release-install-target "$target" 2>&1); then
+  if ! out=$(sigmaos-release-install-target "$target" 2>&1); then
     dashboard_log "release: could not release $target"
     TARGET_RELEASED=no
   fi
@@ -723,8 +723,8 @@ render_failure_log_tail() {
 
   tail_log="${SIGMAOS_FAILURE_TAIL_LOG:-}"
   if [[ -z $tail_log ]]; then
-    if [[ -f /mnt/var/log/omarchy-install.log ]]; then
-      tail_log=/mnt/var/log/omarchy-install.log
+    if [[ -f /mnt/var/log/sigmaos-install.log ]]; then
+      tail_log=/mnt/var/log/sigmaos-install.log
     else
       tail_log="$LOG_FILE"
     fi
@@ -743,7 +743,7 @@ render_failure_log_tail() {
 
 find_log_uploader() {
   local candidate
-  for candidate in omarchy-upload-log /usr/local/bin/omarchy-upload-log /usr/bin/omarchy-upload-log /mnt/usr/bin/omarchy-upload-log; do
+  for candidate in sigmaos-upload-log /usr/local/bin/sigmaos-upload-log /usr/bin/sigmaos-upload-log /mnt/usr/bin/sigmaos-upload-log; do
     if [[ $candidate == */* ]]; then
       [[ -x $candidate ]] && { printf '%s' "$candidate"; return 0; }
     elif command -v "$candidate" >/dev/null 2>&1; then
@@ -768,7 +768,7 @@ upload_failure_log() {
     {
       t failure.noUploader; echo
       t failure.installLog "$LOG_FILE"; echo
-      [[ -f /mnt/var/log/omarchy-install.log ]] && { t failure.targetLog /mnt/var/log/omarchy-install.log; echo; }
+      [[ -f /mnt/var/log/sigmaos-install.log ]] && { t failure.targetLog /mnt/var/log/sigmaos-install.log; echo; }
     } >"$TTY_PATH"
   fi
   prompt_enter
@@ -790,10 +790,10 @@ view_failure_log() {
 diagnose_media() {
   local logs=("$LOG_FILE")
 
-  [[ -f /mnt/var/log/omarchy-install.log ]] && logs+=(/mnt/var/log/omarchy-install.log)
+  [[ -f /mnt/var/log/sigmaos-install.log ]] && logs+=(/mnt/var/log/sigmaos-install.log)
   [[ -n ${SIGMAOS_FAILURE_TAIL_LOG:-} ]] && logs+=("$SIGMAOS_FAILURE_TAIL_LOG")
 
-  omarchy-install-diagnose-media "${logs[@]}" 2>/dev/null
+  sigmaos-install-diagnose-media "${logs[@]}" 2>/dev/null
 }
 
 # Rows the diagnosis occupies, its leading blank included.
@@ -909,11 +909,11 @@ failure_menu() {
 }
 
 sanitize_child_output() {
-  # Archinstall is only a library subsystem in Omarchy's installer. Its own
+  # Archinstall is only a library subsystem in SigmaOS's installer. Its own
   # post-install success/reboot banner can be buffered until process exit and
-  # appear after an Omarchy failure, which makes the unified log contradictory.
-  # Keep that third-party banner out of Omarchy's support log; the raw
-  # archinstall log is still uploaded separately by omarchy-upload-log.
+  # appear after an SigmaOS failure, which makes the unified log contradictory.
+  # Keep that third-party banner out of SigmaOS's support log; the raw
+  # archinstall log is still uploaded separately by sigmaos-upload-log.
   sed -u \
     -e $'s/\x1b\\[[0-9;?]*[A-Za-z]//g' \
     -e '/^Activating systemd-timesyncd for time synchronization using Arch Linux and ntp.org NTP servers$/d' \
@@ -999,7 +999,7 @@ fi
 
 # Deferred-provisioning installs finish silently and reboot on their own — the
 # owner completes setup (and sees the send-off) at first boot, so the "Installed
-# Omarchy in ..." celebration and the Reboot Now prompt belong to a direct
+# SigmaOS in ..." celebration and the Reboot Now prompt belong to a direct
 # install only.
 if [[ ${SIGMAOS_UI_DEFER_PROVISIONING:-} == "yes" ]]; then
   printf '%s' "$CLEAR" >"$TTY_PATH" 2>/dev/null || true

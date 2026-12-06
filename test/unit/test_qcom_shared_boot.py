@@ -74,7 +74,7 @@ class StageMediumFirmwareTests(unittest.TestCase):
     """Run the real medium-firmware staging against synthetic packages."""
 
     SCRIPT=ROOT/'builder/qualcomm/stage-medium-firmware.sh'
-    DTBS='boot/dtbs/linux-omarchy/qcom/'
+    DTBS='boot/dtbs/linux-sigmaos/qcom/'
     FW='usr/lib/firmware/qcom/'
 
     def setUp(self):
@@ -185,7 +185,7 @@ class BuildTests(unittest.TestCase):
 
     def builder(self):
         code=(ROOT/'builder/qualcomm/live-uki.sh').read_text()
-        for old,new in (('/usr/lib/systemd/boot/hwids/aa64',str(self.root/'hwids')),('/usr/lib/systemd-stub-omarchy',str(self.root/'stub')),('/boot/',str(self.root/'boot')+'/'),('/etc/mkinitcpio.conf.d/archiso.conf',str(self.config))):
+        for old,new in (('/usr/lib/systemd/boot/hwids/aa64',str(self.root/'hwids')),('/usr/lib/systemd-stub-sigmaos',str(self.root/'stub')),('/boot/',str(self.root/'boot')+'/'),('/etc/mkinitcpio.conf.d/archiso.conf',str(self.config))):
             code=code.replace(old,new)
         self.executable('builder',code)
         self.executable('mkinitcpio','''#!/usr/bin/env python3
@@ -356,7 +356,7 @@ fi
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual(result.stdout,'qcom/x1e80100/VENDOR/laptop/qcadsp8380.mbn\n')
 
-    def test_staging_runs_before_run_omarchy_exists(self):
+    def test_staging_runs_before_run_sigmaos_exists(self):
         self.assertFalse((self.root/'run/sigmaos').exists())
         result=self.run_bash('stage_qualcomm_firmware')
         self.assertEqual(result.returncode,0,result.stderr)

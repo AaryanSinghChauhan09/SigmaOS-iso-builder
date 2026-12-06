@@ -56,10 +56,10 @@ class ContextDeferProvisioningTest(unittest.TestCase):
     def base_config(self, defer_provisioning=None, disk_encryption=None):
         config = {
             "disk_config": {"config_type": "default_layout"},
-            "omarchy_install": {"mode": "full_disk", "target_mount": "/mnt"},
+            "sigmaos_install": {"mode": "full_disk", "target_mount": "/mnt"},
         }
         if defer_provisioning is not None:
-            config["omarchy_install"]["defer_provisioning"] = defer_provisioning
+            config["sigmaos_install"]["defer_provisioning"] = defer_provisioning
         if disk_encryption is not None:
             config["disk_config"]["disk_encryption"] = disk_encryption
         return config
@@ -77,7 +77,7 @@ class ContextDeferProvisioningTest(unittest.TestCase):
         marker.touch()
         ctx = self.from_env(SIGMAOS_INSTALL_DEFER_PROVISIONING_FILE=str(marker))
         self.assertTrue(ctx.defer_provisioning)
-        self.assertTrue(ctx.omarchy_install["defer_provisioning"])
+        self.assertTrue(ctx.sigmaos_install["defer_provisioning"])
 
     def test_absent_marker_file_is_not_deferred_provisioning(self):
         self.write_config(self.base_config())
@@ -176,7 +176,7 @@ def make_ctx(target, **overrides):
         defer_provisioning=True,
         encrypt=False,
         username="",
-        omarchy_install={"mode": "full_disk", "defer_provisioning": True, "storage": {}},
+        sigmaos_install={"mode": "full_disk", "defer_provisioning": True, "storage": {}},
         user_configuration={"disk_config": {}},
         user_credentials={"users": []},
         state_dir=target / "state",
@@ -210,15 +210,15 @@ class StageProvisioningStateTest(unittest.TestCase):
         (self.packages / "node-v24.0.0-linux-x64.tar.gz").write_bytes(b"node")
 
     def install_runtime_provisioning_support(self):
-        service = self.target / "usr/share/omarchy/install/provisioning/omarchy-provision-owner.service"
+        service = self.target / "usr/share/sigmaos/install/provisioning/sigmaos-provision-owner.service"
         service.parent.mkdir(parents=True, exist_ok=True)
         service.write_text("[Unit]\n")
-        setup_bin = self.target / "usr/bin/omarchy-provision-owner"
+        setup_bin = self.target / "usr/bin/sigmaos-provision-owner"
         setup_bin.parent.mkdir(parents=True, exist_ok=True)
         setup_bin.write_text("#!/bin/bash\n")
 
     def provisioning_dir(self):
-        return self.target / "var/lib/omarchy/provisioning"
+        return self.target / "var/lib/sigmaos/provisioning"
 
     def test_normal_install_arms_nothing(self):
         ctx = make_ctx(self.target, defer_provisioning=False)
@@ -226,7 +226,7 @@ class StageProvisioningStateTest(unittest.TestCase):
 
         self.assertEqual(list(self.provisioning_dir().iterdir()), [])
         self.assertFalse((self.provisioning_dir() / "pending").exists())
-        self.assertFalse((self.target / "etc/systemd/system/omarchy-provision-owner.service").exists())
+        self.assertFalse((self.target / "etc/systemd/system/sigmaos-provision-owner.service").exists())
 
     def test_bundled_node_stays_on_the_target_for_a_later_factory_reset(self):
         # A runtime that unpacks the bundled Node reads it from provisioning
@@ -258,11 +258,11 @@ class StageProvisioningStateTest(unittest.TestCase):
         phases_impl.stage_provisioning_state(ctx)
 
         self.assertTrue((self.provisioning_dir() / "pending").exists())
-        self.assertTrue((self.target / "etc/systemd/system/omarchy-provision-owner.service").exists())
-        link = self.target / "etc/systemd/system/multi-user.target.wants/omarchy-provision-owner.service"
+        self.assertTrue((self.target / "etc/systemd/system/sigmaos-provision-owner.service").exists())
+        link = self.target / "etc/systemd/system/multi-user.target.wants/sigmaos-provision-owner.service"
         self.assertTrue(link.is_symlink())
         self.assertEqual(
-            os.readlink(link), "/etc/systemd/system/omarchy-provision-owner.service"
+            os.readlink(link), "/etc/systemd/system/sigmaos-provision-owner.service"
         )
         # Unencrypted: no LUKS staging.
         self.assertFalse((self.provisioning_dir() / "luks-key").exists())
@@ -280,20 +280,20 @@ class StageProvisioningStateTest(unittest.TestCase):
 
         # Byte-for-byte the slot passphrase — no trailing newline.
         self.assertEqual((self.provisioning_dir() / "luks-key").read_text(), "throwaway-secret")
-        keyfile = self.target / "etc/omarchy/provisioning.key"
+        keyfile = self.target / "etc/sigmaos/provisioning.key"
         self.assertEqual(keyfile.read_text(), "throwaway-secret")
         self.assertEqual(keyfile.stat().st_mode & 0o777, 0o600)
 
-        cmdline = (self.target / "etc/limine-entry-tool.d/99-omarchy-provisioning-unlock.conf").read_text()
-        self.assertIn("cryptkey=rootfs:/etc/omarchy/provisioning.key", cmdline)
-        files = (self.target / "etc/mkinitcpio.conf.d/99-omarchy-provisioning-key.conf").read_text()
-        self.assertIn("FILES+=(/etc/omarchy/provisioning.key)", files)
+        cmdline = (self.target / "etc/limine-entry-tool.d/99-sigmaos-provisioning-unlock.conf").read_text()
+        self.assertIn("cryptkey=rootfs:/etc/sigmaos/provisioning.key", cmdline)
+        files = (self.target / "etc/mkinitcpio.conf.d/99-sigmaos-provisioning-key.conf").read_text()
+        self.assertIn("FILES+=(/etc/sigmaos/provisioning.key)", files)
 
     def test_deferred_provisioning_pre_encrypted_without_passphrase_fails(self):
         self.install_runtime_provisioning_support()
         ctx = make_ctx(
             self.target,
-            omarchy_install={"mode": "protected", "defer_provisioning": True, "storage": {"luks_uuid": "abc"}},
+            sigmaos_install={"mode": "protected", "defer_provisioning": True, "storage": {"luks_uuid": "abc"}},
         )
         with self.assertRaisesRegex(RuntimeError, "passphrase"):
             phases_impl.stage_provisioning_state(ctx)
@@ -307,11 +307,11 @@ class StageProvisioningStateTest(unittest.TestCase):
 
     def test_an_oem_bundle_is_laid_down_where_first_boot_setup_reads_it(self):
         self.install_runtime_provisioning_support()
-        (self.target / "usr/share/omarchy/install/provisioning/oem.sh").write_text("")
+        (self.target / "usr/share/sigmaos/install/provisioning/oem.sh").write_text("")
         oem = self.oem_bundle("oem.json", "logo.txt", "eula.txt", "scripts/01-setup.sh")
         phases_impl.stage_provisioning_state(make_ctx(self.target, oem_dir=oem))
 
-        laid_down = self.target / "etc/omarchy/oem"
+        laid_down = self.target / "etc/sigmaos/oem"
         self.assertEqual(sorted(path.name for path in laid_down.iterdir()), ["eula.txt", "logo.txt", "oem.json"])
         # Read by setup before the owner exists, and by the owner afterwards.
         self.assertEqual({path.stat().st_mode & 0o777 for path in laid_down.iterdir()}, {0o644})
@@ -329,8 +329,8 @@ class StageProvisioningStateTest(unittest.TestCase):
 
     def test_laying_down_a_bundle_leaves_nothing_of_another(self):
         self.install_runtime_provisioning_support()
-        (self.target / "usr/share/omarchy/install/provisioning/oem.sh").write_text("")
-        earlier = self.target / "etc/omarchy/oem"
+        (self.target / "usr/share/sigmaos/install/provisioning/oem.sh").write_text("")
+        earlier = self.target / "etc/sigmaos/oem"
         earlier.mkdir(parents=True)
         (earlier / "eula.txt").write_text("another OEM's terms")
         phases_impl.stage_provisioning_state(make_ctx(self.target, oem_dir=self.oem_bundle("oem.json")))
@@ -347,7 +347,7 @@ class StageProvisioningStateTest(unittest.TestCase):
         self.install_runtime_provisioning_support()
         oem = self.oem_bundle("scripts/01-setup.sh")
         phases_impl.stage_provisioning_state(make_ctx(self.target, oem_dir=oem))
-        self.assertFalse((self.target / "etc/omarchy/oem").exists())
+        self.assertFalse((self.target / "etc/sigmaos/oem").exists())
 
 
 class OemSetupTest(unittest.TestCase):
@@ -385,7 +385,7 @@ class OemSetupTest(unittest.TestCase):
         ctx = self.scripts("02-second.sh", "01-first.sh", "10-last")
         phases_impl.run_oem_setup(ctx)
         self.assertEqual(self.ran, ["01-first.sh", "02-second.sh", "10-last"])
-        self.assertFalse((self.target / "var/lib/omarchy/oem-setup").exists())
+        self.assertFalse((self.target / "var/lib/sigmaos/oem-setup").exists())
 
     def test_a_failing_script_stops_the_install_and_names_itself(self):
         # At the factory, where the OEM sees it, not on a machine that ships half set up.
@@ -394,7 +394,7 @@ class OemSetupTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "02-broken.sh exited with status 7"):
             phases_impl.run_oem_setup(ctx)
         self.assertEqual(self.ran, ["01-first.sh", "02-broken.sh"])
-        self.assertFalse((self.target / "var/lib/omarchy/oem-setup").exists())
+        self.assertFalse((self.target / "var/lib/sigmaos/oem-setup").exists())
 
     def test_the_phase_is_listed_only_where_there_are_scripts_and_before_the_checks(self):
         from orchestrator import main
@@ -428,7 +428,7 @@ class ConfigureLoginDeferProvisioningTest(unittest.TestCase):
         ctx = make_ctx(self.target, encrypt=True)
         phases_impl.configure_login(ctx)
 
-        self.assertTrue((self.target / "etc/sddm.conf.d/99-omarchy-login.conf").exists())
+        self.assertTrue((self.target / "etc/sddm.conf.d/99-sigmaos-login.conf").exists())
         self.assertFalse((self.target / "etc/sddm.conf.d/autologin.conf").exists())
         self.assertFalse((self.target / "var/lib/sddm/state.conf").exists())
         self.assertTrue(any("sddm.service" in cmd for cmd in self.calls))
@@ -474,7 +474,7 @@ class ConfigureSshAccessDeferProvisioningTest(unittest.TestCase):
 
         phases_impl.configure_ssh_access(ctx)
 
-        staged = self.target / "var/lib/omarchy/provisioning/authorized_keys"
+        staged = self.target / "var/lib/sigmaos/provisioning/authorized_keys"
         self.assertEqual(staged.read_text(), "ssh-ed25519 AAAA rig@host\n")
         self.assertEqual(staged.stat().st_mode & 0o777, 0o600)
         # No user yet — nothing under /home, no chown.
@@ -500,7 +500,7 @@ class CreateFactorySnapshotTest(unittest.TestCase):
         self.findmnt = {
             "FSTYPE": "btrfs",
             "OPTIONS": "rw,noatime,compress=zstd:3,subvol=/@",
-            "SOURCE": "/dev/mapper/omarchy_root[/@]",
+            "SOURCE": "/dev/mapper/sigmaos_root[/@]",
         }
         self.calls = []
 
@@ -524,7 +524,7 @@ class CreateFactorySnapshotTest(unittest.TestCase):
         phases_impl.create_factory_snapshot(self.ctx())
 
         top = str(self.state_dir / "factory-top")
-        self.assertIn(["mount", "-o", "subvolid=5", "/dev/mapper/omarchy_root", top], self.calls)
+        self.assertIn(["mount", "-o", "subvolid=5", "/dev/mapper/sigmaos_root", top], self.calls)
         self.assertIn(
             ["btrfs", "subvolume", "snapshot", f"{top}/@", f"{top}/@factory"],
             self.calls,
@@ -541,11 +541,11 @@ class CreateFactorySnapshotTest(unittest.TestCase):
         top = self.state_dir / "factory-top"
         factory = top / "@factory"
         secrets = [
-            factory / "var/lib/omarchy/provisioning/authorized_keys",
+            factory / "var/lib/sigmaos/provisioning/authorized_keys",
             factory / "etc/tailscale/authkey",
-            factory / "etc/omarchy/provisioning.key",
+            factory / "etc/sigmaos/provisioning.key",
         ]
-        keep = factory / "var/lib/omarchy/provisioning/groups"
+        keep = factory / "var/lib/sigmaos/provisioning/groups"
         for path in [*secrets, keep]:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("secret")
