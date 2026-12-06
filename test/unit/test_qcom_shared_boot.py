@@ -152,7 +152,7 @@ class StageMediumFirmwareTests(unittest.TestCase):
         self.assertNotEqual(result.returncode,0)
 
     def test_trees_come_from_the_package_the_kernel_depends_on_for_them(self):
-        # The kernel ships no trees; linux-omarchy-dtbs has them.
+        # The kernel ships no trees; linux-sigmaos-dtbs has them.
         kernel=self.package('kernel.pkg.tar',{'usr/lib/modules/7.3.0/vmlinuz':b'kernel'})
         trees=self.package('trees.pkg.tar',{self.DTBS+'x1e80100-vendor-laptop.dtb':dtb(name='qcom/vendor/adsp.mbn')})
         vendor=self.package('vendor.pkg.tar',{self.FW+'vendor/adsp.mbn.xz':b'adsp'})
@@ -191,7 +191,7 @@ class BuildTests(unittest.TestCase):
         self.executable('mkinitcpio','''#!/usr/bin/env python3
 import json,os,pathlib,sys
 root=pathlib.Path(os.environ['TEST_ROOT']); args=sys.argv[1:]
-(root/'mkinitcpio-call.json').write_text(json.dumps({'args':args,'dtbs':pathlib.Path(os.environ['OMARCHY_QCOM_DTBS_FILE']).read_text()}))
+(root/'mkinitcpio-call.json').write_text(json.dumps({'args':args,'dtbs':pathlib.Path(os.environ['SIGMAOS_QCOM_DTBS_FILE']).read_text()}))
 if os.environ.get('FAIL_MKINITCPIO'): sys.exit(23)
 pathlib.Path(args[args.index('-g')+1]).write_bytes(b'Qualcomm initramfs')
 ''')
@@ -259,15 +259,15 @@ else:
         start=builder.index('  # Keep the existing late-start path')
         end=builder.index('  rm -rf "$build_cache_dir/syslinux"',start)
         block=builder[start:end].replace('/builder/qualcomm/',str(ROOT/'builder/qualcomm')+'/')
-        old=('usr/local/bin/omarchy-live-dsp','etc/systemd/system/omarchy-live-dsp.service','etc/systemd/system/multi-user.target.wants/omarchy-live-dsp.service')
+        old=('usr/local/bin/sigmaos-live-dsp','etc/systemd/system/sigmaos-live-dsp.service','etc/systemd/system/multi-user.target.wants/sigmaos-live-dsp.service')
         for name in old:
             path=self.root/'airootfs'/name; path.parent.mkdir(parents=True,exist_ok=True); path.write_text('old')
         result=subprocess.run(['bash','-c','build_cache_dir="$TEST_ROOT"\n'+block],env=self.env,capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)
-        self.assertEqual((self.root/'airootfs'/old[0]).read_text(),(ROOT/'builder/qualcomm/omarchy-live-dsp').read_text())
-        self.assertEqual((self.root/'airootfs'/old[1]).read_text(),(ROOT/'builder/qualcomm/omarchy-live-dsp.service').read_text())
+        self.assertEqual((self.root/'airootfs'/old[0]).read_text(),(ROOT/'builder/qualcomm/sigmaos-live-dsp').read_text())
+        self.assertEqual((self.root/'airootfs'/old[1]).read_text(),(ROOT/'builder/qualcomm/sigmaos-live-dsp.service').read_text())
         self.assertTrue((self.root/'airootfs'/old[2]).is_symlink())
-        for name in ('hooks/qcom_early_startup','install/qcom_early_startup','qcom-early-firmware.py','install/omarchy_quiet_efivars'):
+        for name in ('hooks/qcom_early_startup','install/qcom_early_startup','qcom-early-firmware.py','install/sigmaos_quiet_efivars'):
             self.assertTrue((self.root/'airootfs/usr/lib/initcpio'/name).is_file())
 
     def test_install_hook_dependencies_and_failures(self):
@@ -286,7 +286,7 @@ error() { echo "error $*"; }
 source "$SCRIPT"
 build
 '''
-        env=self.env | {'SCRIPT':str(script),'OMARCHY_QCOM_DTBS_FILE':str(manifest),'FAIL_MODULE':'','FAIL_BINARY':''}
+        env=self.env | {'SCRIPT':str(script),'SIGMAOS_QCOM_DTBS_FILE':str(manifest),'FAIL_MODULE':'','FAIL_BINARY':''}
         result=subprocess.run(['bash','-c',harness],env=env,capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)
         for module in ('qrtr','qrtr_smd','qcom_pd_mapper','qcom_q6v5_pas','pmic_glink','pmic_glink_altmode','ucsi_glink'):
@@ -308,7 +308,7 @@ build
         helper.write_text('raise RuntimeError("invalid device tree")\n')
         failed=subprocess.run(['bash','-c',harness],env=env,capture_output=True,text=True)
         self.assertNotEqual(failed.returncode,0); self.assertNotIn('RUNSCRIPT',failed.stdout)
-        del env['OMARCHY_QCOM_DTBS_FILE']
+        del env['SIGMAOS_QCOM_DTBS_FILE']
         failed=subprocess.run(['bash','-c',harness],env=env,capture_output=True,text=True)
         self.assertNotEqual(failed.returncode,0); self.assertNotIn('RUNSCRIPT',failed.stdout)
 
@@ -338,7 +338,7 @@ fi
         code=(ROOT/'configs/airootfs/root/configurator').read_text()
         functions=''.join(re.search(r'^'+name+r'\(\) \{\n.*?^\}\n', code, re.S|re.M).group(0)
                           for name in ('qualcomm_firmware_uncovered','stage_qualcomm_firmware'))
-        for old,new in (('/var/cache/omarchy/mirror/offline',str(self.root/'mirror')),('/run/omarchy',str(self.root/'run/omarchy')),
+        for old,new in (('/var/cache/sigmaos/mirror/offline',str(self.root/'mirror')),('/run/sigmaos',str(self.root/'run/sigmaos')),
                         ('/sys/firmware/devicetree/base',str(self.root/'dt'))):
             functions=functions.replace(old,new)
         (self.root/'dt').mkdir()
@@ -357,12 +357,12 @@ fi
         self.assertEqual(result.stdout,'qcom/x1e80100/VENDOR/laptop/qcadsp8380.mbn\n')
 
     def test_staging_runs_before_run_omarchy_exists(self):
-        self.assertFalse((self.root/'run/omarchy').exists())
+        self.assertFalse((self.root/'run/sigmaos').exists())
         result=self.run_bash('stage_qualcomm_firmware')
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertNotIn('No such file',result.stderr)
         self.assertTrue((self.root/'stage-ran').exists())
-        self.assertTrue((self.root/'run/omarchy/firmware-stage.log').exists())
+        self.assertTrue((self.root/'run/sigmaos/firmware-stage.log').exists())
 
     def test_only_uncovered_firmware_from_windows_counts_as_saved(self):
         covered='qcom/x1p42100/ASUSTeK/zenbook-14-ux3480qa/qcadsp8380.mbn'
@@ -374,7 +374,7 @@ fi
         self.assertIn('firmware.none',result.stdout)
         self.assertNotIn('firmware.saved',result.stdout)
         # Windows supplied the uncovered file: saved.
-        (self.root/'run/omarchy/firmware/manifest').unlink()
+        (self.root/'run/sigmaos/firmware/manifest').unlink()
         self.env['STAGED']=uncovered
         result=self.run_bash('stage_qualcomm_firmware')
         self.assertEqual(result.returncode,0,result.stderr)

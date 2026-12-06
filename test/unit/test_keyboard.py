@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/omarchy-iso"))
+sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/sigmaos-iso"))
 
 from orchestrator import keyboard as KEYBOARD  # noqa: E402
 
@@ -30,7 +30,7 @@ def supported_keymaps():
         if not candidate.is_file():
             continue
         block = re.search(
-            r"OMARCHY_KEYBOARD_LAYOUTS=\$'(.*?)'\n", candidate.read_text(), re.DOTALL
+            r"SIGMAOS_KEYBOARD_LAYOUTS=\$'(.*?)'\n", candidate.read_text(), re.DOTALL
         )
         assert block, f"no layout list in {candidate}"
         return [line.split("|")[1] for line in block.group(1).splitlines()]

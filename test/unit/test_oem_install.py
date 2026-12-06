@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
-SELECTOR = ROOT / "configs/airootfs/usr/share/omarchy-iso/oem-disk.py"
+SELECTOR = ROOT / "configs/airootfs/usr/share/sigmaos-iso/oem-disk.py"
 spec = importlib.util.spec_from_file_location("oem_disk", SELECTOR)
 oem = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(oem)
@@ -124,15 +124,15 @@ class OemConfiguratorTest(unittest.TestCase):
         marker_file = directory / "oem-install"
         if marker:
             marker_file.touch()
-        flow = flow.replace("/usr/share/omarchy-iso/oem-install", str(marker_file))
+        flow = flow.replace("/usr/share/sigmaos-iso/oem-install", str(marker_file))
         # Exercise the actual OEM control flow and full-disk JSON writer. Any
         # accidental interactive call fails, with stdin closed as on the rig.
         prelude = f'''
 language=en
 iso_arch=x86_64
 limine_efi_binary=limine_x64.efi
-OMARCHY_RUNTIME_PACKAGE=omarchy
-OMARCHY_SETTINGS_PACKAGE=omarchy-settings
+SIGMAOS_RUNTIME_PACKAGE=omarchy
+SIGMAOS_SETTINGS_PACKAGE=omarchy-settings
 archinstall_custom_servers='{{"url":"https://example.invalid/$repo/os/$arch"}}'
 wait_for_stable_terminal() {{ :; }}
 i18n_console_font() {{ :; }}

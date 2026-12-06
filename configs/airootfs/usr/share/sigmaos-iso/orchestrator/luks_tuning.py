@@ -77,7 +77,7 @@ def _lock(self: Luks2) -> None:
     layout, closing it in between. Each open is a full argon2id derivation.
     Keeping the mapper open makes the guarded unlocks above no-ops; the
     reboot at the end of the install closes it like any other mapping."""
-    if os.environ.get("OMARCHY_LUKS_KEEP_OPEN", "1") == "1":
+    if os.environ.get("SIGMAOS_LUKS_KEEP_OPEN", "1") == "1":
         debug(f"keeping {self.mapper_name} open for the rest of the install")
         return
     _original_lock(self)
@@ -147,7 +147,7 @@ def _with_calibration(original_encrypt):
 
 
 def apply() -> None:
-    if os.environ.get("OMARCHY_LUKS_TUNING", "1") != "1":
+    if os.environ.get("SIGMAOS_LUKS_TUNING", "1") != "1":
         return
     Luks2.encrypt = _with_calibration(Luks2.encrypt)  # type: ignore[method-assign]
     Luks2.unlock = _unlock    # type: ignore[method-assign]

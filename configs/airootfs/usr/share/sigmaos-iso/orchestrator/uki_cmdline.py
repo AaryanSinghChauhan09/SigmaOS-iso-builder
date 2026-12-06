@@ -23,7 +23,7 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-PLACEHOLDER = "omarchy.cmdline_room="
+PLACEHOLDER = "sigmaos.cmdline_room="
 
 
 def _cmdline_section(header: bytes) -> tuple[int, int] | None:

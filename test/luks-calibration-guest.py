@@ -186,7 +186,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--expect-no-cache', action='store_true')
     args = parser.parse_args()
-    sys.path.insert(0, '/usr/share/omarchy-iso')
+    sys.path.insert(0, '/usr/share/sigmaos-iso')
     from orchestrator import luks_calibration as calibration
     report = {'memory_kib': calibration.memory_available(), 'runs': []}
     try:

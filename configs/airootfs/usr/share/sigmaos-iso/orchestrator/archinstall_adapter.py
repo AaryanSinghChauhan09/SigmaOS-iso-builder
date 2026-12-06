@@ -72,7 +72,7 @@ from .ui import info
 # none of that is a stable API. The ISO pins archinstall in its offline
 # mirror, so another version means the ISO build picked up a new release:
 # stop at startup and say so, before a replaced internal misbehaves in the
-# middle of an install. OMARCHY_ARCHINSTALL_UNTESTED=1 runs anyway, which is
+# middle of an install. SIGMAOS_ARCHINSTALL_UNTESTED=1 runs anyway, which is
 # how a new release gets tried.
 # Releases whose internals this module was checked against (major.minor).
 TESTED_ARCHINSTALL = ("4.4", "4.5")
@@ -92,10 +92,10 @@ def check_archinstall_version(version: str | None = None) -> None:
         f"archinstall {' and '.join(TESTED_ARCHINSTALL)}: it replaces archinstall internals that "
         f"change between releases (orchestrator/archinstall_adapter.py)"
     )
-    if os.environ.get("OMARCHY_ARCHINSTALL_UNTESTED") == "1":
-        info(f"› {message}; running anyway (OMARCHY_ARCHINSTALL_UNTESTED=1)")
+    if os.environ.get("SIGMAOS_ARCHINSTALL_UNTESTED") == "1":
+        info(f"› {message}; running anyway (SIGMAOS_ARCHINSTALL_UNTESTED=1)")
         return
-    raise RuntimeError(f"{message}. Set OMARCHY_ARCHINSTALL_UNTESTED=1 to try it anyway.")
+    raise RuntimeError(f"{message}. Set SIGMAOS_ARCHINSTALL_UNTESTED=1 to try it anyway.")
 
 
 check_archinstall_version()
@@ -117,7 +117,7 @@ def load_arch_config(config_path: Path, creds_path: Path) -> ArchConfigHandler:
     import sys
     saved_argv = sys.argv
     sys.argv = [
-        saved_argv[0] if saved_argv else "omarchy-iso-install",
+        saved_argv[0] if saved_argv else "sigmaos-iso-install",
         "--config", str(config_path),
         "--creds", str(creds_path),
     ]

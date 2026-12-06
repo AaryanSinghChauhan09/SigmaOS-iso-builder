@@ -23,7 +23,7 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/omarchy-iso"))
+sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/sigmaos-iso"))
 sys.path.insert(0, str(Path(__file__).parent))
 sys.modules.setdefault(
     "orchestrator.archinstall_adapter",
@@ -115,12 +115,12 @@ class ImageBuildTest(unittest.TestCase):
 
     def test_the_initramfs_gets_the_room_and_every_keymap_and_the_image_keeps_neither_file(self):
         build = BUILD.read_text()
-        hook = build_snippet("omarchy-vconsole-room\" <<'INSTALL'")
+        hook = build_snippet("sigmaos-vconsole-room\" <<'INSTALL'")
         self.assertIn("add_full_dir /usr/share/kbd/keymaps", hook)
         self.assertIn("add_file_early /etc/vconsole.conf.prebuilt-uki /etc/vconsole.conf", hook)
-        self.assertRegex(build, r"HOOKS=\(.* sd-vconsole omarchy-vconsole-room .*\)")
+        self.assertRegex(build, r"HOOKS=\(.* sd-vconsole sigmaos-vconsole-room .*\)")
         cleanup = build[build.index("# Only this build uses these"):]
-        for left in ("/etc/vconsole.conf.prebuilt-uki", "/usr/lib/initcpio/install/omarchy-vconsole-room"):
+        for left in ("/etc/vconsole.conf.prebuilt-uki", "/usr/lib/initcpio/install/sigmaos-vconsole-room"):
             self.assertIn(f'"$root{left}"', cleanup[:cleanup.index("fi\n")])
 
     @unittest.skipUnless(shutil.which("mkinitcpio") and shutil.which("lsinitcpio"), "mkinitcpio is not installed")
@@ -134,9 +134,9 @@ class ImageBuildTest(unittest.TestCase):
         hooks = directory / "hooks/install"
         hooks.mkdir(parents=True)
         # The hook between its heredoc lines, with the image's path for the room.
-        hook = build_snippet("omarchy-vconsole-room\" <<'INSTALL'").split("\n", 1)[1].rsplit("\nINSTALL", 1)[0]
-        (hooks / "omarchy-vconsole-room").write_text(hook.replace("/etc/vconsole.conf.prebuilt-uki", str(room)))
-        (directory / "conf").write_text('MODULES=()\nBINARIES=()\nFILES=()\nHOOKS=(omarchy-vconsole-room)\nCOMPRESSION="zstd"\n')
+        hook = build_snippet("sigmaos-vconsole-room\" <<'INSTALL'").split("\n", 1)[1].rsplit("\nINSTALL", 1)[0]
+        (hooks / "sigmaos-vconsole-room").write_text(hook.replace("/etc/vconsole.conf.prebuilt-uki", str(room)))
+        (directory / "conf").write_text('MODULES=()\nBINARIES=()\nFILES=()\nHOOKS=(sigmaos-vconsole-room)\nCOMPRESSION="zstd"\n')
         image = directory / "initramfs.img"
         built = subprocess.run(
             ["mkinitcpio", "-c", str(directory / "conf"), "-D", str(directory / "hooks"), "-D", "/usr/lib/initcpio",
@@ -166,13 +166,13 @@ class InstallTest(unittest.TestCase):
             "etc/default/limine": 'ESP_PATH="/boot"\nCUSTOM_UKI_NAME="omarchy"\nKERNEL_CMDLINE[default]+="root=UUID=x rw"\n',
             "etc/snapper/configs/root": "",
             "boot/limine.conf": "/+Omarchy\n",
-            "var/lib/omarchy-iso/prebuilt-uki.kernel": "linux-omarchy\n",
-            "var/lib/omarchy-iso/prebuilt-uki.keymap": "\n",
+            "var/lib/sigmaos-iso/prebuilt-uki.kernel": "linux-omarchy\n",
+            "var/lib/sigmaos-iso/prebuilt-uki.keymap": "\n",
             "etc/vconsole.conf": UK,
         }.items():
             (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_text(text)
-        (target / "var/lib/omarchy-iso/prebuilt-uki.efi").write_bytes(uki)
+        (target / "var/lib/sigmaos-iso/prebuilt-uki.efi").write_bytes(uki)
         esp_uki = target / "boot/EFI/Linux/omarchy_linux-omarchy.efi"
         ran, hashed = [], []
 

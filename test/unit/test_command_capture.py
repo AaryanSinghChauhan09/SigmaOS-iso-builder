@@ -18,7 +18,7 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/omarchy-iso"))
+sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/sigmaos-iso"))
 
 # phases_impl imports the archinstall adapter at module scope, which pulls in
 # the archinstall library that only exists on the live ISO.
@@ -112,7 +112,7 @@ class CommandCaptureTest(unittest.TestCase):
         # into an opaque mount failure.
         self.fake_findmnt(source=b"/dev/sda\xe02[/@]")
         ctx = types.SimpleNamespace(
-            target=Path("/mnt"), state_dir=Path("/run/omarchy"), state={}
+            target=Path("/mnt"), state_dir=Path("/run/sigmaos"), state={}
         )
 
         with mock.patch.object(phases_impl, "info"), self.assertRaises(RuntimeError) as raised:

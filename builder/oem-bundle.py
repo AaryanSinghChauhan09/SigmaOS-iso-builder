@@ -21,7 +21,7 @@ so the logo is text and everything is checked here against what that console
 can draw: a mistake stops the build, not a machine's first boot. The logo
 heads setup's opening screen and its agreement; a logo in braille dots has
 them added to the font there, in glyphs the text beside it leaves free. The output
-is what the installer reads from /usr/share/omarchy-iso/oem: oem.json (name,
+is what the installer reads from /usr/share/sigmaos-iso/oem: oem.json (name,
 tagline, color, eula_title), logo.txt, eula.txt and scripts/NN-name.
 """
 

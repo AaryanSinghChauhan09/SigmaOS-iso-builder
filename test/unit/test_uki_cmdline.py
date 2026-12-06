@@ -19,7 +19,7 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/omarchy-iso"))
+sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/sigmaos-iso"))
 sys.modules.setdefault(
     "orchestrator.archinstall_adapter",
     types.ModuleType("orchestrator.archinstall_adapter"),
@@ -118,11 +118,11 @@ class EmbedBeforeTheHashTest(unittest.TestCase):
             "etc/default/limine": f'ESP_PATH="/boot"\nCUSTOM_UKI_NAME="omarchy"\nKERNEL_CMDLINE[default]+="{self.CMDLINE}"\n',
             "etc/snapper/configs/root": "",
             "boot/limine.conf": "/+Omarchy\n",
-            "var/lib/omarchy-iso/prebuilt-uki.kernel": "linux-omarchy\n",
+            "var/lib/sigmaos-iso/prebuilt-uki.kernel": "linux-omarchy\n",
         }.items():
             (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_text(text)
-        (target / "var/lib/omarchy-iso/prebuilt-uki.efi").write_bytes(with_room())
+        (target / "var/lib/sigmaos-iso/prebuilt-uki.efi").write_bytes(with_room())
         esp_uki = target / "boot/EFI/Linux/omarchy_linux-omarchy.efi"
 
         hashed = []
@@ -155,11 +155,11 @@ class PrebuiltUkiNameTest(unittest.TestCase):
             "etc/default/limine": 'ESP_PATH="/boot"\nCUSTOM_UKI_NAME="custom"\nKERNEL_CMDLINE[default]+="root=UUID=x rw"\n',
             "etc/snapper/configs/root": "",
             "boot/limine.conf": "/+Omarchy\n",
-            "var/lib/omarchy-iso/prebuilt-uki.kernel": "linux-omarchy\n",
+            "var/lib/sigmaos-iso/prebuilt-uki.kernel": "linux-omarchy\n",
         }.items():
             (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_text(text)
-        (target / "var/lib/omarchy-iso/prebuilt-uki.efi").write_bytes(with_room())
+        (target / "var/lib/sigmaos-iso/prebuilt-uki.efi").write_bytes(with_room())
 
         registered = []
 

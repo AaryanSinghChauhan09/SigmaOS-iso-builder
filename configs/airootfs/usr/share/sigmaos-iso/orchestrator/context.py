@@ -41,14 +41,14 @@ class InstallContext:
     arch_config_path: Path
     omarchy_install: dict[str, Any]
     defer_provisioning: bool = False
-    # An OEM's bundle (omarchy-iso-make --oem-config, --oem-script). Its
+    # An OEM's bundle (sigmaos-iso-make --oem-config, --oem-script). Its
     # branding and agreement are for the owner a deferred install hands the
     # machine to, so no other install takes it.
     oem_dir: Path | None = None
 
     target: Path = Path("/mnt")
     omarchy_path: Path = Path("/usr/share/omarchy")
-    state_dir: Path = Path("/run/omarchy-install")
+    state_dir: Path = Path("/run/sigmaos-install")
     log_path: Path = Path("/var/log/omarchy-install.log")
     target_log_path: Path = Path("/mnt/var/log/omarchy-install.log")
 
@@ -58,10 +58,10 @@ class InstallContext:
 
     @classmethod
     def from_env(cls) -> "InstallContext":
-        config_str = os.environ.get("OMARCHY_INSTALL_CONFIG")
-        creds_str = os.environ.get("OMARCHY_INSTALL_CREDS")
+        config_str = os.environ.get("SIGMAOS_INSTALL_CONFIG")
+        creds_str = os.environ.get("SIGMAOS_INSTALL_CREDS")
         if not config_str or not creds_str:
-            raise RuntimeError("OMARCHY_INSTALL_CONFIG and OMARCHY_INSTALL_CREDS must be set")
+            raise RuntimeError("SIGMAOS_INSTALL_CONFIG and SIGMAOS_INSTALL_CREDS must be set")
 
         config_path = Path(config_str)
         creds_path = Path(creds_str)
@@ -82,7 +82,7 @@ class InstallContext:
         # first boot. Selected by the configurator (omarchy_install.defer_provisioning) or by
         # an `defer-provisioning` marker file on an autoinstall drive, which also replaces the
         # user_credentials.json requirement.
-        defer_provisioning_marker = _optional_path(os.environ.get("OMARCHY_INSTALL_DEFER_PROVISIONING_FILE"))
+        defer_provisioning_marker = _optional_path(os.environ.get("SIGMAOS_INSTALL_DEFER_PROVISIONING_FILE"))
         defer_provisioning = bool(omarchy_install.get("defer_provisioning")) or defer_provisioning_marker is not None
         omarchy_install["defer_provisioning"] = defer_provisioning
 
@@ -112,7 +112,7 @@ class InstallContext:
             # every such field so no account is created before first boot.
             _strip_account_fields(arch_configuration)
 
-        state_dir = Path(os.environ.get("OMARCHY_INSTALL_STATE_DIR", "/run/omarchy-install"))
+        state_dir = Path(os.environ.get("SIGMAOS_INSTALL_STATE_DIR", "/run/sigmaos-install"))
         state_dir.mkdir(parents=True, exist_ok=True)
 
         if defer_provisioning:
@@ -132,15 +132,15 @@ class InstallContext:
         ctx = cls(
             config_path=config_path,
             creds_path=creds_path,
-            encrypt=_read_text(os.environ.get("OMARCHY_INSTALL_ENCRYPT_FILE")).lower() in ("true", "yes", "1"),
-            authorized_keys_path=_optional_path(os.environ.get("OMARCHY_INSTALL_AUTHORIZED_KEYS_FILE")),
-            tailscale_authkey_path=_optional_path(os.environ.get("OMARCHY_INSTALL_TAILSCALE_AUTHKEY_FILE")),
+            encrypt=_read_text(os.environ.get("SIGMAOS_INSTALL_ENCRYPT_FILE")).lower() in ("true", "yes", "1"),
+            authorized_keys_path=_optional_path(os.environ.get("SIGMAOS_INSTALL_AUTHORIZED_KEYS_FILE")),
+            tailscale_authkey_path=_optional_path(os.environ.get("SIGMAOS_INSTALL_TAILSCALE_AUTHKEY_FILE")),
             user_configuration=user_configuration,
             user_credentials=user_credentials,
             arch_config_path=arch_config_path,
             omarchy_install=omarchy_install,
             defer_provisioning=defer_provisioning,
-            oem_dir=_optional_path(os.environ.get("OMARCHY_INSTALL_OEM_DIR")) if defer_provisioning else None,
+            oem_dir=_optional_path(os.environ.get("SIGMAOS_INSTALL_OEM_DIR")) if defer_provisioning else None,
             state_dir=state_dir,
         )
         disk_config = user_configuration.get("disk_config", {})
@@ -206,7 +206,7 @@ def _inject_provisioning_encryption_password(arch_configuration: dict, user_cred
 # one it is. build-iso.sh ships the runtime's own detector beside the package
 # lists; it names aarch64, aarch64-qualcomm, aarch64-n1x or aarch64-gb10.
 # x86_64 images carry none.
-HW_PLATFORM_DETECTOR = Path("/usr/share/omarchy-iso/omarchy-hw-platform")
+HW_PLATFORM_DETECTOR = Path("/usr/share/sigmaos-iso/sigmaos-hw-platform")
 
 
 def hw_platform(detector: Path = HW_PLATFORM_DETECTOR) -> str:

@@ -29,7 +29,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/omarchy-iso"))
+sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/sigmaos-iso"))
 
 # phases_impl imports the archinstall adapter at module scope, which pulls in
 # the archinstall library that only exists on the live ISO.
@@ -46,10 +46,10 @@ class PrebuiltUkiKeymapTest(unittest.TestCase):
         """A stand-in install target. recorded=None omits the file entirely
         (an image built before it existed); chosen=None omits vconsole.conf."""
         root = Path(tempfile.mkdtemp())
-        (root / "var/lib/omarchy-iso").mkdir(parents=True)
+        (root / "var/lib/sigmaos-iso").mkdir(parents=True)
         (root / "etc").mkdir()
         if recorded is not None:
-            (root / "var/lib/omarchy-iso/prebuilt-uki.keymap").write_text(recorded)
+            (root / "var/lib/sigmaos-iso/prebuilt-uki.keymap").write_text(recorded)
         if chosen is not None:
             (root / "etc/vconsole.conf").write_text(
                 f"KEYMAP={chosen}\nXKBLAYOUT=gb\nFONT=default8x16\n"

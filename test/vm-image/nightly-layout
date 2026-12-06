@@ -13,7 +13,7 @@
 #                kernel's pkgbase), then uname -r last
 #
 # Env: SITE (https://nightly.omarchy.org), ISO_SITE (https://iso.omarchy.org),
-#      ISO_COMMIT (the omarchy-iso commit, default: HEAD of this checkout).
+#      ISO_COMMIT (the sigmaos-iso commit, default: HEAD of this checkout).
 #
 # out_dir gets, under <release>/:
 #

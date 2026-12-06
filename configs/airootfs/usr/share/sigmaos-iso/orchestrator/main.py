@@ -4,7 +4,7 @@ Single tool that owns the full install phase ordering, with archinstall used as
 a library subsystem (not as the top-level installer).
 
 The live-ISO wrapper consumes CLI args and passes configuration paths via
-OMARCHY_INSTALL_* environment variables before Python starts. This keeps
+SIGMAOS_INSTALL_* environment variables before Python starts. This keeps
 archinstall's import-time CLI parsing from seeing Omarchy-specific flags.
 """
 
@@ -58,7 +58,7 @@ def build_phases(ctx: InstallContext):
         ("Staging provisioning",          stage_provisioning_state),
         # Limine (ESP, UKI, boot entry) and the user's own setup (home,
         # theme, mise) touch disjoint parts of the target and run together;
-        # OMARCHY_SERIAL_FINALIZE=1 runs them one after the other.
+        # SIGMAOS_SERIAL_FINALIZE=1 runs them one after the other.
         ("Finalizing boot and user",   finalize_boot_and_user),
         ("Configuring login",          configure_login),
         ("Configuring SSH access",     configure_ssh_access),

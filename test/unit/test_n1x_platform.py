@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/omarchy-iso"))
+sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/sigmaos-iso"))
 sys.modules.setdefault(
     "orchestrator.archinstall_adapter",
     types.ModuleType("orchestrator.archinstall_adapter"),
@@ -148,7 +148,7 @@ class N1xPrebuiltUkiTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.target = Path(tmp.name)
-        self.state = self.target / "var/lib/omarchy-iso"
+        self.state = self.target / "var/lib/sigmaos-iso"
         self.state.mkdir(parents=True)
         (self.state / "prebuilt-uki-n1x.efi").write_bytes(b"MZ")
         (self.state / "prebuilt-uki-n1x.modules").write_text("\n".join(sorted(self.IMAGE + self.N1X)) + "\n")

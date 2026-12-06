@@ -11,7 +11,7 @@ import sys
 import tempfile
 import time
 
-STATE = Path("/run/omarchy-luks-calibration/result.json")
+STATE = Path("/run/sigmaos-luks-calibration/result.json")
 UNIT = "omarchy-luks-calibrate.service"
 ITER_TIME = 2000
 KEY_SIZE = 512

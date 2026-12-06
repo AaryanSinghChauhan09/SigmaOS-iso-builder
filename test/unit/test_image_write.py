@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "configs/airootfs/usr/share/omarchy-iso"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "configs/airootfs/usr/share/sigmaos-iso"))
 
 sys.modules.setdefault(
     "orchestrator.archinstall_adapter", types.ModuleType("orchestrator.archinstall_adapter")
@@ -62,7 +62,7 @@ class WriteRootImageFramesTest(unittest.TestCase):
         self.assertIn("› omarchy-image-write: wrote 4.67 of 6.37 GiB", self.logged)
 
     def test_the_tools_progress_reaches_the_caller_while_it_writes(self):
-        self.tool.write_text('#!/bin/bash\necho "5 10" >"$OMARCHY_IMAGE_WRITE_PROGRESS"\nsleep 0.8\n')
+        self.tool.write_text('#!/bin/bash\necho "5 10" >"$SIGMAOS_IMAGE_WRITE_PROGRESS"\nsleep 0.8\n')
         self.tool.chmod(0o755)
         seen = []
         self.assertTrue(phases_impl._write_root_image_frames(

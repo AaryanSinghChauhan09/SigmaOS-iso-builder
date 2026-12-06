@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "test/unit/fixtures/oem"
-SHARE = ROOT / "configs/airootfs/usr/share/omarchy-iso"
+SHARE = ROOT / "configs/airootfs/usr/share/sigmaos-iso"
 TERMINUS = Path("/usr/share/kbd/consolefonts")
 
 
@@ -57,7 +57,7 @@ class OemBundleTest(unittest.TestCase):
 
         self.assertEqual(json.loads((self.output / "oem.json").read_text()), {
             "name": "Acme Computers",
-            "tagline": "Acme Book 14, powered by Omarchy",
+            "tagline": "Acme Book 14, powered by SigmaOS",
             "color": "#ff9e64",
             "eula_title": "Acme Computers License Agreement",
         })

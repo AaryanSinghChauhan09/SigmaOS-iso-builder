@@ -16,13 +16,13 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SHARE = ROOT / "configs/airootfs/usr/share/omarchy-iso"
+SHARE = ROOT / "configs/airootfs/usr/share/sigmaos-iso"
 I18N = SHARE / "i18n"
 SOURCES = (
     ROOT / "configs/airootfs/root/configurator",
-    ROOT / "configs/airootfs/usr/local/bin/omarchy-install-dashboard",
+    ROOT / "configs/airootfs/usr/local/bin/sigmaos-install-dashboard",
 )
-OMARCHY_CANDIDATES = (
+SIGMAOS_CANDIDATES = (
     Path(os.environ.get("OMARCHY_PATH", "/nonexistent")),
     Path("/omarchy-source"),
     ROOT.parent / "omarchy",
@@ -54,7 +54,7 @@ def catalogs():
 
 
 def omarchy_file(relative):
-    for root in OMARCHY_CANDIDATES:
+    for root in SIGMAOS_CANDIDATES:
         if (root / relative).is_file():
             return root / relative
     return None
@@ -124,7 +124,7 @@ class LanguageDefaultsTest(unittest.TestCase):
         configurator = SOURCES[0].read_text()
         functions = "\n".join(re.search(rf"^{name}\(\) \{{\n.*?^\}}\n", configurator, re.MULTILINE | re.DOTALL).group(0)
                               for name in ("language_default", "set_form_language"))
-        steps = "".join(f'language={code}; set_form_language; env | grep "^OMARCHY_FORM_" | sort; echo --;' for code in languages)
+        steps = "".join(f'language={code}; set_form_language; env | grep "^SIGMAOS_FORM_" | sort; echo --;' for code in languages)
         output = subprocess.run(
             ["bash", "-c", f"source {SHARE / 'i18n.sh'}\n{functions}\n{steps}"],
             env={"PATH": os.environ["PATH"], "LANGUAGE_DEFAULTS": str(SHARE / "language-defaults.json")},
@@ -134,18 +134,18 @@ class LanguageDefaultsTest(unittest.TestCase):
 
     def test_the_setup_form_gets_the_language_and_its_defaults(self):
         polish, arabic, english, unknown = self.form_environment("pl", "ar", "en", "xx")
-        self.assertEqual(polish, {"OMARCHY_FORM_LANGUAGE": "pl", "OMARCHY_FORM_KEYBOARD_DEFAULT": "Polish",
-                                  "OMARCHY_FORM_TIMEZONE_FALLBACK": "Europe/Warsaw"})
+        self.assertEqual(polish, {"SIGMAOS_FORM_LANGUAGE": "pl", "SIGMAOS_FORM_KEYBOARD_DEFAULT": "Polish",
+                                  "SIGMAOS_FORM_TIMEZONE_FALLBACK": "Europe/Warsaw"})
         # Picking again replaces the fallback. A language with no home country
         # falls back to UTC: with no fallback at all, an offline form opens
         # its timezone search, where Enter takes the first zone, Africa/Abidjan.
         # A script the console cannot draw keeps the form in English, as the
         # rest of the installer is, rather than drawing its headers as boxes.
-        self.assertEqual(arabic, {"OMARCHY_FORM_LANGUAGE": "en", "OMARCHY_FORM_KEYBOARD_DEFAULT": "English (US)",
-                                  "OMARCHY_FORM_TIMEZONE_FALLBACK": "UTC"})
-        self.assertEqual(english["OMARCHY_FORM_TIMEZONE_FALLBACK"], "UTC")
-        self.assertEqual(unknown["OMARCHY_FORM_KEYBOARD_DEFAULT"], "English (US)")
-        self.assertEqual(unknown["OMARCHY_FORM_TIMEZONE_FALLBACK"], "UTC")
+        self.assertEqual(arabic, {"SIGMAOS_FORM_LANGUAGE": "en", "SIGMAOS_FORM_KEYBOARD_DEFAULT": "English (US)",
+                                  "SIGMAOS_FORM_TIMEZONE_FALLBACK": "UTC"})
+        self.assertEqual(english["SIGMAOS_FORM_TIMEZONE_FALLBACK"], "UTC")
+        self.assertEqual(unknown["SIGMAOS_FORM_KEYBOARD_DEFAULT"], "English (US)")
+        self.assertEqual(unknown["SIGMAOS_FORM_TIMEZONE_FALLBACK"], "UTC")
 
     def test_every_language_in_the_picker_has_defaults(self):
         self.assertLessEqual(set(catalogs()), set(self.defaults))
@@ -158,7 +158,7 @@ class LanguageDefaultsTest(unittest.TestCase):
         form = omarchy_file("install/provisioning/setup-form.sh")
         if form is None:
             self.skipTest("no Omarchy runtime to read the setup form from")
-        rows = re.search(r"OMARCHY_KEYBOARD_LAYOUTS=\$'(.*?)'\n", form.read_text(), re.DOTALL).group(1).splitlines()
+        rows = re.search(r"SIGMAOS_KEYBOARD_LAYOUTS=\$'(.*?)'\n", form.read_text(), re.DOTALL).group(1).splitlines()
         labels = {row.split("|")[0] for row in rows}
         for code, defaults in self.defaults.items():
             with self.subTest(code=code):
@@ -270,7 +270,7 @@ class ShellLookupTest(unittest.TestCase):
     def lookup(self, script, catalogs_dir):
         return subprocess.run(
             ["bash", "-c", f'source "{SHARE}/i18n.sh"; {script}'],
-            env={**os.environ, "OMARCHY_ISO_I18N_DIR": str(catalogs_dir)},
+            env={**os.environ, "SIGMAOS_ISO_I18N_DIR": str(catalogs_dir)},
             capture_output=True, text=True, check=True,
         ).stdout
 
@@ -298,7 +298,7 @@ class KmsconLanguageTest(unittest.TestCase):
             with self.subTest(code=code):
                 script = f"i18n_load {code}; t finish.reboot"
                 self.assertEqual(self.shell(script), "Reboot Now")
-                self.assertEqual(self.shell(script, OMARCHY_KMSCON="1"), reboot)
+                self.assertEqual(self.shell(script, SIGMAOS_KMSCON="1"), reboot)
         self.assertEqual(self.shell("i18n_load de; t common.yes"), "Ja")
 
     def test_display_width_counts_cjk_as_two_columns(self):
@@ -335,7 +335,7 @@ class ConsoleFontLoadTest(unittest.TestCase):
                 (stubs / tool).chmod(0o755)
             result = subprocess.run(
                 ["bash", "-c", f'set -euo pipefail; source "{SHARE}/i18n.sh"; i18n_console_font /dev/tty1; echo survived'],
-                env={**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "OMARCHY_ISO_CONSOLE_FONT": f"{stubs}/run/console.psf"},
+                env={**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "SIGMAOS_ISO_CONSOLE_FONT": f"{stubs}/run/console.psf"},
                 capture_output=True, text=True,
             )
             self.assertEqual(result.stdout, "survived\n", result.stderr)
@@ -352,7 +352,7 @@ class ConsoleFontLoadTest(unittest.TestCase):
                 (share / tool).chmod(0o755)
             result = subprocess.run(
                 ["bash", "-c", f'set -euo pipefail; source "{share}/i18n.sh"; i18n_console_font /dev/tty1; echo survived'],
-                env={**os.environ, "PATH": f"{share}:{os.environ['PATH']}", "OMARCHY_ISO_CONSOLE_FONT": f"{share}/run/console.psf"},
+                env={**os.environ, "PATH": f"{share}:{os.environ['PATH']}", "SIGMAOS_ISO_CONSOLE_FONT": f"{share}/run/console.psf"},
                 capture_output=True, text=True,
             )
             asked = (share / "asked").read_text() if (share / "asked").exists() else ""
@@ -415,7 +415,7 @@ class PresetTest(unittest.TestCase):
         form = omarchy_file("install/provisioning/setup-form.sh")
         if form is None:
             self.skipTest("no Omarchy runtime to read the setup form from")
-        rows = re.search(r"OMARCHY_KEYBOARD_LAYOUTS=\$'(.*?)'\n", form.read_text(), re.DOTALL).group(1).splitlines()
+        rows = re.search(r"SIGMAOS_KEYBOARD_LAYOUTS=\$'(.*?)'\n", form.read_text(), re.DOTALL).group(1).splitlines()
         labels = {row.split("|")[0] for row in rows}
         for code, keyboard in self.each("keyboard"):
             with self.subTest(code=code):

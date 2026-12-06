@@ -1,8 +1,8 @@
-# mkinitcpio preset for the live linux-omarchy kernel.
+# mkinitcpio preset for the live linux-sigmaos kernel.
 
 PRESETS=('archiso')
 
-ALL_kver='/boot/vmlinuz-linux-omarchy'
+ALL_kver='/boot/vmlinuz-linux-sigmaos'
 archiso_config='/etc/mkinitcpio.conf.d/archiso.conf'
 
-archiso_image='/boot/initramfs-linux-omarchy.img'
+archiso_image='/boot/initramfs-linux-sigmaos.img'

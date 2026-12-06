@@ -82,7 +82,7 @@ if mountpoint -q "$target"; then
 fi
 
 # A mapper can be mounted outside the target tree too: the orchestrator
-# stage-mounts the same filesystem under /run/omarchy-install during some
+# stage-mounts the same filesystem under /run/sigmaos-install during some
 # phases, and a mid-phase failure can leave one behind — the close would
 # then fail silently on a device the target-tree unmount never saw.
 close_failed=0

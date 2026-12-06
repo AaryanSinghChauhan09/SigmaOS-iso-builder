@@ -28,23 +28,23 @@ ISO=""
 REUSE_BASE=false
 SCENARIOS=()
 
-export OMARCHY_INTEGRATION_SSH_PORT=2322
-export OMARCHY_INTEGRATION_MEMORY=8192
-export OMARCHY_INTEGRATION_INSTALL_TIMEOUT=2400
-export OMARCHY_INTEGRATION_NO_PREVIEW=false
-export OMARCHY_INTEGRATION_RELEASE_ISO=false
-export OMARCHY_INTEGRATION_FIRMWARE="${OMARCHY_INTEGRATION_FIRMWARE:-uefi}"
+export SIGMAOS_INTEGRATION_SSH_PORT=2322
+export SIGMAOS_INTEGRATION_MEMORY=8192
+export SIGMAOS_INTEGRATION_INSTALL_TIMEOUT=2400
+export SIGMAOS_INTEGRATION_NO_PREVIEW=false
+export SIGMAOS_INTEGRATION_RELEASE_ISO=false
+export SIGMAOS_INTEGRATION_FIRMWARE="${SIGMAOS_INTEGRATION_FIRMWARE:-uefi}"
 
 while (($#)); do
   case "$1" in
     --reuse-base) REUSE_BASE=true ;;
-    --bios) OMARCHY_INTEGRATION_FIRMWARE=bios ;;
-    --uefi) OMARCHY_INTEGRATION_FIRMWARE=uefi ;;
-    --no-preview) OMARCHY_INTEGRATION_NO_PREVIEW=true ;;
-    --release-iso) OMARCHY_INTEGRATION_RELEASE_ISO=true ;;
-    --port) OMARCHY_INTEGRATION_SSH_PORT="$2"; shift ;;
-    --memory) OMARCHY_INTEGRATION_MEMORY="$2"; shift ;;
-    --timeout) OMARCHY_INTEGRATION_INSTALL_TIMEOUT="$2"; shift ;;
+    --bios) SIGMAOS_INTEGRATION_FIRMWARE=bios ;;
+    --uefi) SIGMAOS_INTEGRATION_FIRMWARE=uefi ;;
+    --no-preview) SIGMAOS_INTEGRATION_NO_PREVIEW=true ;;
+    --release-iso) SIGMAOS_INTEGRATION_RELEASE_ISO=true ;;
+    --port) SIGMAOS_INTEGRATION_SSH_PORT="$2"; shift ;;
+    --memory) SIGMAOS_INTEGRATION_MEMORY="$2"; shift ;;
+    --timeout) SIGMAOS_INTEGRATION_INSTALL_TIMEOUT="$2"; shift ;;
     -*) echo "Unknown option: $1" >&2; exit 1 ;;
     *)
       if [[ $1 == *.iso ]]; then
@@ -79,8 +79,8 @@ fi
 
 omarchy-pkg-add qemu-full edk2-ovmf socat imagemagick tesseract tesseract-data-eng mtools libisoburn
 
-export OMARCHY_INTEGRATION_ISO
-OMARCHY_INTEGRATION_ISO=$(realpath "$ISO")
+export SIGMAOS_INTEGRATION_ISO
+SIGMAOS_INTEGRATION_ISO=$(realpath "$ISO")
 
 # The install phase runs in this process; scenarios run in their own so each
 # gets its own VM lifecycle, cleanup trap, and run directory.

@@ -19,7 +19,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "configs/airootfs/usr/share/omarchy-iso"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "configs/airootfs/usr/share/sigmaos-iso"))
 
 sys.modules.setdefault(
     "orchestrator.archinstall_adapter", types.ModuleType("orchestrator.archinstall_adapter")
@@ -379,7 +379,7 @@ class FinalizeBootAndUserTest(unittest.TestCase):
         with mock.patch.object(phases_impl, "finalize_limine_boot", side_effect=boot), \
              mock.patch.object(phases_impl, "run_chroot_finalizer", side_effect=user), \
              mock.patch.dict(phases_impl.os.environ, {}, clear=False):
-            phases_impl.os.environ.pop("OMARCHY_SERIAL_FINALIZE", None)
+            phases_impl.os.environ.pop("SIGMAOS_SERIAL_FINALIZE", None)
             phases_impl.finalize_boot_and_user(self.ctx())
         # The user chroot gets its own mount namespace.
         self.assertEqual(seen, {"boot": True, "user": True})

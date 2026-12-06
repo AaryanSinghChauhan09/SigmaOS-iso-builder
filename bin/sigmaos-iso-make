@@ -4,9 +4,9 @@ set -e
 
 NO_CACHE=""
 KEEP_PKG_CACHE=""
-LOCAL_OMARCHY_PATH=""
+LOCAL_SIGMAOS_PATH=""
 LOCAL_PKGS_PATH=""
-OMARCHY_ARCH="${OMARCHY_ARCH:-x86_64}"
+SIGMAOS_ARCH="${SIGMAOS_ARCH:-x86_64}"
 N1X_DEV_SSH_KEY=""
 PACKAGE_DIR=""
 OEM_CONFIG=""
@@ -17,8 +17,8 @@ PRESET=""
 while [[ $# -gt 0 ]]; do
   case $1 in
   --arch)
-    OMARCHY_ARCH="${2:-}"
-    case "$OMARCHY_ARCH" in
+    SIGMAOS_ARCH="${2:-}"
+    case "$SIGMAOS_ARCH" in
     x86_64|aarch64) ;;
     *)
       echo "Error: --arch must be x86_64 or aarch64" >&2
@@ -49,13 +49,13 @@ while [[ $# -gt 0 ]]; do
     shift 2
     ;;
   --oem)
-    OMARCHY_OEM_INSTALL=1
+    SIGMAOS_OEM_INSTALL=1
     shift
     ;;
   --preset)
     # presets/<code>.json answers the installer's language, keyboard and
     # timezone questions ahead of time, so it does not ask them, and can name
-    # the Omarchy region whose mirrors the installed system downloads from.
+    # the SigmaOS region whose mirrors the installed system downloads from.
     PRESET="${2:-}"
     if [[ -z $PRESET ]]; then
       echo "Error: --preset requires a preset code" >&2
@@ -97,43 +97,43 @@ while [[ $# -gt 0 ]]; do
     shift
     ;;
   --debug)
-    OMARCHY_INSTALL_DEBUG=1
+    SIGMAOS_INSTALL_DEBUG=1
     shift
     ;;
   --edge)
-    OMARCHY_ISO_REF=edge
-    OMARCHY_MIRROR=edge
+    SIGMAOS_ISO_REF=edge
+    SIGMAOS_MIRROR=edge
     shift
     ;;
   --local-source)
-    LOCAL_OMARCHY_PATH="${2:-}"
+    LOCAL_SIGMAOS_PATH="${2:-}"
     LOCAL_PKGS_PATH="${3:-}"
-    if [[ -z $LOCAL_OMARCHY_PATH || -z $LOCAL_PKGS_PATH ]]; then
-      echo "Error: --local-source requires two args: <omarchy-checkout> <pkgs-checkout>" >&2
+    if [[ -z $LOCAL_SIGMAOS_PATH || -z $LOCAL_PKGS_PATH ]]; then
+      echo "Error: --local-source requires two args: <sigmaos-checkout> <sigmaos-pkgs-checkout>" >&2
       exit 1
     fi
-    OMARCHY_MIRROR=edge
-    OMARCHY_ISO_REF=local
+    SIGMAOS_MIRROR=edge
+    SIGMAOS_ISO_REF=local
     shift 3
     ;;
   --dev)
-    OMARCHY_ISO_REF=dev
-    OMARCHY_MIRROR=edge
+    SIGMAOS_ISO_REF=dev
+    SIGMAOS_MIRROR=edge
     shift
     ;;
   --quattro)
-    OMARCHY_INSTALLER_REF=quattro
-    OMARCHY_MIRROR=edge
+    SIGMAOS_INSTALLER_REF=quattro
+    SIGMAOS_MIRROR=edge
     shift
     ;;
   --rc)
-    OMARCHY_ISO_REF=rc
-    OMARCHY_MIRROR=rc
+    SIGMAOS_ISO_REF=rc
+    SIGMAOS_MIRROR=rc
     shift
     ;;
-  # The release rehearsal: --local-source holds omarchy-pkgs with omarchy and
-  # omarchy-settings pinned the way a release is (test/rehearsal-pins). Those
-  # two are built from it, under their release names; omarchy-nvim and every
+  # The release rehearsal: --local-source holds sigmaos-pkgs with sigmaos and
+  # sigmaos-settings pinned the way a release is (test/rehearsal-pins). Those
+  # two are built from it, under their release names; sigmaos-nvim and every
   # other package come from edge as published. The ISO ends in -rehearsal.
   --rehearsal)
     REHEARSAL=1
@@ -141,32 +141,32 @@ while [[ $# -gt 0 ]]; do
     ;;
   *)
     echo "Unknown option: $1"
-    echo "Usage: $0 [--oem [--oem-config FILE] [--oem-script FILE]...] [--preset CODE] [--no-cache] [--keep-pkg-cache] [--no-boot-offer] [--debug] [--edge] [--dev|--rc] [--local-source <omarchy-checkout> <pkgs-checkout> [--rehearsal]]"
-    echo "       $0 --arch aarch64 [--edge|--rc] [--package-dir DIR] [--dev-ssh <pubkey>] [--local-source <omarchy-checkout> <pkgs-checkout>] [...]"
+    echo "Usage: $0 [--oem [--oem-config FILE] [--oem-script FILE]...] [--preset CODE] [--no-cache] [--keep-pkg-cache] [--no-boot-offer] [--debug] [--edge] [--dev|--rc] [--local-source <sigmaos-checkout> <sigmaos-pkgs-checkout> [--rehearsal]]"
+    echo "       $0 --arch aarch64 [--edge|--rc] [--package-dir DIR] [--dev-ssh <pubkey>] [--local-source <sigmaos-checkout> <sigmaos-pkgs-checkout>] [...]"
     exit 1
     ;;
   esac
 done
 
 if [[ -n $REHEARSAL ]]; then
-  [[ -n $LOCAL_OMARCHY_PATH ]] || { echo "Error: --rehearsal builds from --local-source, which is missing" >&2; exit 1; }
+  [[ -n $LOCAL_SIGMAOS_PATH ]] || { echo "Error: --rehearsal builds from --local-source, which is missing" >&2; exit 1; }
   # Whatever other channel option came before or after: a feature release
   # promotes edge, so the rehearsal takes everything else from edge.
-  OMARCHY_ISO_REF=rehearsal
-  OMARCHY_MIRROR=edge
-  : "${OMARCHY_LOCAL_PACKAGES:=omarchy-settings omarchy}"
+  SIGMAOS_ISO_REF=rehearsal
+  SIGMAOS_MIRROR=edge
+  : "${SIGMAOS_LOCAL_PACKAGES:=sigmaos-settings sigmaos}"
 fi
 
-if [[ -n $LOCAL_OMARCHY_PATH ]]; then
-  [[ -d $LOCAL_OMARCHY_PATH ]] || { echo "Error: Omarchy checkout not found at $LOCAL_OMARCHY_PATH" >&2; exit 1; }
+if [[ -n $LOCAL_SIGMAOS_PATH ]]; then
+  [[ -d $LOCAL_SIGMAOS_PATH ]] || { echo "Error: SigmaOS checkout not found at $LOCAL_SIGMAOS_PATH" >&2; exit 1; }
   [[ -d $LOCAL_PKGS_PATH ]]    || { echo "Error: pkgs checkout not found at $LOCAL_PKGS_PATH" >&2; exit 1; }
-  LOCAL_OMARCHY_PATH=$(realpath "$LOCAL_OMARCHY_PATH")
+  LOCAL_SIGMAOS_PATH=$(realpath "$LOCAL_SIGMAOS_PATH")
   LOCAL_PKGS_PATH=$(realpath "$LOCAL_PKGS_PATH")
 fi
 
 # A preset answers what the installer would ask: language, keyboard (a label
-# of the setup form's list) and timezone, plus region (an Omarchy region
-# profile, written to the target's /etc/omarchy/region). Each is optional.
+# of the setup form's list) and timezone, plus region (a SigmaOS region
+# profile, written to the target's /etc/sigmaos/region). Each is optional.
 PRESET_FILE=""
 if [[ -n $PRESET ]]; then
   PRESET_FILE="$(realpath "${BASH_SOURCE[0]%/*}/..")/presets/$PRESET.json"
@@ -184,7 +184,7 @@ fi
 # An OEM's bundle is checked and laid out here, before anything is built, so a
 # logo the console cannot draw stops this command and not a machine's first boot.
 if [[ -n $OEM_CONFIG ]] || (( ${#OEM_SCRIPTS[@]} )); then
-  if [[ ${OMARCHY_OEM_INSTALL:-} != "1" ]]; then
+  if [[ ${SIGMAOS_OEM_INSTALL:-} != "1" ]]; then
     echo "Error: --oem-config and --oem-script are for an OEM ISO; add --oem" >&2
     exit 1
   fi
@@ -195,12 +195,12 @@ if [[ -n $OEM_CONFIG ]] || (( ${#OEM_SCRIPTS[@]} )); then
   chmod -R u=rwX,go=rX "$OEM_BUNDLE_DIR"
 fi
 
-# Architecture selection. Both architectures boot linux-omarchy live; x86_64
+# Architecture selection. Both architectures boot linux-sigmaos live; x86_64
 # also carries linux-t2 for Macs. aarch64 builds run in a pinned
-# Arch Linux ARM container against Omarchy's aarch64 repository and its mirror
+# Arch Linux ARM container against SigmaOS's aarch64 repository and its mirror
 # of Arch Linux ARM in the build's channel, stable unless --rc or --edge says
 # otherwise, as on x86_64, and make one image for every board, on the
-# linux-omarchy that repository publishes.
+# linux-sigmaos that repository publishes.
 # build-iso.sh refuses a runtime without the platform support.
 # The x86_64 builder is an Arch image of 2026-09-26, pinned by digest. Its tools
 # are upgraded to the channel's Arch snapshot with pacman -Syu, which does not
@@ -208,8 +208,8 @@ fi
 # :latest broke stable builds once Arch moved to openssl 4.
 CONTAINER_IMAGE=docker.io/archlinux/archlinux@sha256:a1cd6a460b8c8d2c9e9482d7853b7acab4888f448a7914fdc676ce037ff0a5dc
 CONTAINER_PLATFORM_ARGS=()
-OMARCHY_KERNEL=linux-omarchy
-if [[ $OMARCHY_ARCH == aarch64 ]]; then
+SIGMAOS_KERNEL=linux-sigmaos
+if [[ $SIGMAOS_ARCH == aarch64 ]]; then
   if [[ -n $PACKAGE_DIR ]]; then
     [[ -d $PACKAGE_DIR ]] || { echo "Error: package directory not found at $PACKAGE_DIR" >&2; exit 1; }
     PACKAGE_DIR=$(realpath "$PACKAGE_DIR")
@@ -277,7 +277,7 @@ lint_file_permissions
 # Purging the host package cache needs interactive sudo; --keep-pkg-cache
 # skips it so unattended builds (test rigs, agents) can run without a prompt.
 # aarch64 builds never touch the host cache (see below), so nothing to purge.
-if [[ -z $KEEP_PKG_CACHE && $OMARCHY_ARCH == x86_64 ]]; then
+if [[ -z $KEEP_PKG_CACHE && $SIGMAOS_ARCH == x86_64 ]]; then
   sudo rm -rf /var/cache/pacman/pkg/*
 fi
 git submodule update --init --recursive --jobs=8
@@ -287,27 +287,27 @@ BUILD_ROOT=$(realpath "${BASH_SOURCE[0]%/*}/..")
 BUILD_RELEASE_PATH="$BUILD_ROOT/release"
 mkdir -p "$BUILD_RELEASE_PATH"
 
-OMARCHY_ISO_REF="${OMARCHY_ISO_REF:-quattro}"
-OMARCHY_MIRROR="${OMARCHY_MIRROR:-stable}"
+SIGMAOS_ISO_REF="${SIGMAOS_ISO_REF:-quattro}"
+SIGMAOS_MIRROR="${SIGMAOS_MIRROR:-stable}"
 
 DOCKER_ARGS=(
   --rm
   --privileged
-  -e "OMARCHY_ISO_REF=$OMARCHY_ISO_REF"
-  -e "OMARCHY_MIRROR=$OMARCHY_MIRROR"
-  -e "OMARCHY_OEM_INSTALL=${OMARCHY_OEM_INSTALL:-}"
-  -e "OMARCHY_PRESET=$PRESET"
-  -e "OMARCHY_INSTALL_DEBUG=${OMARCHY_INSTALL_DEBUG:-}"
-  -e "OMARCHY_ARCH=$OMARCHY_ARCH"
-  -e "OMARCHY_KERNEL=$OMARCHY_KERNEL"
-  -e "OMARCHY_N1X_DEV_SSH=${N1X_DEV_SSH_KEY:+1}"
-  # Optional overrides of the Omarchy package pair build-iso.sh installs, e.g.
-  # the release recipes (omarchy, omarchy-settings) built from --local-source
+  -e "SIGMAOS_ISO_REF=$SIGMAOS_ISO_REF"
+  -e "SIGMAOS_MIRROR=$SIGMAOS_MIRROR"
+  -e "SIGMAOS_OEM_INSTALL=${SIGMAOS_OEM_INSTALL:-}"
+  -e "SIGMAOS_PRESET=$PRESET"
+  -e "SIGMAOS_INSTALL_DEBUG=${SIGMAOS_INSTALL_DEBUG:-}"
+  -e "SIGMAOS_ARCH=$SIGMAOS_ARCH"
+  -e "SIGMAOS_KERNEL=$SIGMAOS_KERNEL"
+  -e "SIGMAOS_N1X_DEV_SSH=${N1X_DEV_SSH_KEY:+1}"
+  # Optional overrides of the SigmaOS package pair build-iso.sh installs, e.g.
+  # the release recipes (sigmaos, sigmaos-settings) built from --local-source
   # instead of the -dev ones that track quattro.
-  -e "OMARCHY_RUNTIME_PACKAGE=${OMARCHY_RUNTIME_PACKAGE:-}"
-  -e "OMARCHY_SETTINGS_PACKAGE=${OMARCHY_SETTINGS_PACKAGE:-}"
+  -e "SIGMAOS_RUNTIME_PACKAGE=${SIGMAOS_RUNTIME_PACKAGE:-}"
+  -e "SIGMAOS_SETTINGS_PACKAGE=${SIGMAOS_SETTINGS_PACKAGE:-}"
   # Which of them --local-source builds; all of them unless this names fewer.
-  -e "OMARCHY_LOCAL_PACKAGES=${OMARCHY_LOCAL_PACKAGES:-}"
+  -e "SIGMAOS_LOCAL_PACKAGES=${SIGMAOS_LOCAL_PACKAGES:-}"
   -e "HOST_UID=$(id -u)"
   -e "HOST_GID=$(id -g)"
   -v "$BUILD_RELEASE_PATH/:/out/"
@@ -317,10 +317,10 @@ DOCKER_ARGS=(
   -v "$BUILD_ROOT/configs:/configs:ro"
 )
 
-if [[ -n $LOCAL_OMARCHY_PATH ]]; then
+if [[ -n $LOCAL_SIGMAOS_PATH ]]; then
   DOCKER_ARGS+=(
-    -v "$LOCAL_OMARCHY_PATH:/omarchy-source:ro"
-    -v "$LOCAL_PKGS_PATH:/omarchy-pkgs:ro"
+    -v "$LOCAL_SIGMAOS_PATH:/sigmaos-source:ro"
+    -v "$LOCAL_PKGS_PATH:/sigmaos-pkgs:ro"
   )
 fi
 
@@ -342,7 +342,7 @@ fi
 
 # The host pacman cache belongs to the host architecture; sharing it with an
 # aarch64 container would leak foreign packages into the offline mirror.
-if [[ $OMARCHY_ARCH == x86_64 && -d /var/cache/pacman/pkg ]]; then
+if [[ $SIGMAOS_ARCH == x86_64 && -d /var/cache/pacman/pkg ]]; then
   DOCKER_ARGS+=(-v "/var/cache/pacman/pkg:/var/cache/pacman/pkg")
 fi
 
@@ -350,19 +350,19 @@ fi
 # architectures use different package snapshots and must never share an
 # offline mirror cache.
 if [[ -z "$NO_CACHE" ]]; then
-  OFFLINE_REPO_BUILD_CACHE_DIR="$HOME/.cache/omarchy/iso_${OMARCHY_MIRROR}_${OMARCHY_ARCH}/airootfs/var/cache/omarchy"
-  if [[ $OMARCHY_ARCH == x86_64 ]]; then
+  OFFLINE_REPO_BUILD_CACHE_DIR="$HOME/.cache/sigmaos/iso_${SIGMAOS_MIRROR}_${SIGMAOS_ARCH}/airootfs/var/cache/sigmaos/mirror/offline"
+  if [[ $SIGMAOS_ARCH == x86_64 ]]; then
     # Keep the historical cache path for x86_64 builds.
-    OFFLINE_REPO_BUILD_CACHE_DIR="$HOME/.cache/omarchy/iso_${OMARCHY_MIRROR}/airootfs/var/cache/omarchy"
+    OFFLINE_REPO_BUILD_CACHE_DIR="$HOME/.cache/sigmaos/iso_${SIGMAOS_MIRROR}/airootfs/var/cache/sigmaos/mirror/offline"
   fi
   mkdir -p "$OFFLINE_REPO_BUILD_CACHE_DIR"
-  DOCKER_ARGS+=(-v "$OFFLINE_REPO_BUILD_CACHE_DIR:/var/cache/airootfs/var/cache/omarchy")
+  DOCKER_ARGS+=(-v "$OFFLINE_REPO_BUILD_CACHE_DIR:/var/cache/airootfs/var/cache/sigmaos/mirror/offline")
 else
   # Refresh the pinned builder image when building cold.
   DOCKER_ARGS+=(--pull=always)
 fi
 
-# The docker group is root-equivalent, so Omarchy operators stay out of it on
+# The docker group is root-equivalent, so SigmaOS operators stay out of it on
 # purpose. When the socket refuses the calling user, run the client through
 # sudo instead of requiring group membership.
 DOCKER=(docker)
@@ -372,18 +372,18 @@ fi
 
 "${DOCKER[@]}" run "${CONTAINER_PLATFORM_ARGS[@]}" "${DOCKER_ARGS[@]}" "$CONTAINER_IMAGE" /$BUILD_SCRIPT
 
-iso_name=omarchy
-[[ ${OMARCHY_OEM_INSTALL:-} == "1" ]] && iso_name=omarchy-oem
+iso_name=sigmaos
+[[ ${SIGMAOS_OEM_INSTALL:-} == "1" ]] && iso_name=sigmaos-oem
 [[ -n $PRESET ]] && iso_name=$iso_name-$PRESET
 latest_iso=$(\ls -t "$BUILD_RELEASE_PATH"/"$iso_name"-*.iso | head -n1)
-if [[ $OMARCHY_ARCH == aarch64 ]]; then
-  iso_ref="${latest_iso%.*}${N1X_DEV_SSH_KEY:+-devssh}-$OMARCHY_ISO_REF.iso"
+if [[ $SIGMAOS_ARCH == aarch64 ]]; then
+  iso_ref="${latest_iso%.*}${N1X_DEV_SSH_KEY:+-devssh}-$SIGMAOS_ISO_REF.iso"
 else
-  iso_ref="${latest_iso%.*}-$OMARCHY_ISO_REF.iso"
+  iso_ref="${latest_iso%.*}-$SIGMAOS_ISO_REF.iso"
 fi
 mv -f "$latest_iso" "$iso_ref"
 
 if [[ -z "${NO_BOOT_OFFER:-}" ]]; then
   echo
-  gum confirm "Boot $iso_ref?" && "$BUILD_ROOT/bin/omarchy-iso-boot" "$iso_ref"
+  gum confirm "Boot $iso_ref?" && "$BUILD_ROOT/bin/sigmaos-iso-boot" "$iso_ref"
 fi

@@ -2,7 +2,7 @@
 
 The live UKI uses its own initramfs, built by `live-uki.sh`. The direct-boot
 kernel/initramfs pair is unchanged. Only the Qualcomm GRUB entry enables the
-`qcom_early_startup` hook with `omarchy.qcom_early=1`.
+`qcom_early_startup` hook with `sigmaos.qcom_early=1`.
 
 Before loading drivers, the hook checks every ADSP firmware name in the running
 device tree. It accepts the normal firmware search directories and compressed
@@ -54,7 +54,7 @@ On the legacy path, what a USB-C device gets follows from the board's tree:
 - **No retimer:** nothing tells the PHY the orientation, so it keeps its default, and a USB 3 device runs at SuperSpeed in one plug orientation and at USB 2 in the other.
 - **PS8830 retimers** (`parade,ps8830` nodes, and `parade,ps8833` nodes, which list it as their fallback): since kernel 7.2 (commit b38fa168a848), `ps883x` powers the retimer off at probe until a notification, so every device on those ports, the boot stick included, runs at USB 2 in both orientations; only the USB 2 pins bypass the retimer. The Zenbook A14 (UX3407QA, UX3407RA) is one such board.
 
-The board's tree shows which kind it is: count its retimers and GPIO SBU muxes in the tree the machine booted, as below, or in any tree under `/boot/dtbs/linux-omarchy/qcom/` (both readable by root only). A few HP trees have a retimer on one port and a GPIO SBU mux on the other.
+The board's tree shows which kind it is: count its retimers and GPIO SBU muxes in the tree the machine booted, as below, or in any tree under `/boot/dtbs/linux-sigmaos/qcom/` (both readable by root only). A few HP trees have a retimer on one port and a GPIO SBU mux on the other.
 
 ```bash
 sudo grep -ao -e parade,ps8830 -e gpio-sbu-mux /sys/firmware/fdt | sort | uniq -c

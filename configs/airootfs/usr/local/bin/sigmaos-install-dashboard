@@ -21,15 +21,15 @@ shift
 (( $# > 0 )) || usage
 INSTALL_CMD=("$@")
 
-TTY_PATH="${OMARCHY_DASHBOARD_TTY:-/dev/tty}"
+TTY_PATH="${SIGMAOS_DASHBOARD_TTY:-/dev/tty}"
 LOGO_PATH="${OMARCHY_PATH:-/usr/share/omarchy}/logo.txt"
 
 # Speak the language picked in the configurator; t <key> [args].
-INSTALLER_I18N="${INSTALLER_I18N:-/usr/share/omarchy-iso/i18n.sh}"
+INSTALLER_I18N="${INSTALLER_I18N:-/usr/share/sigmaos-iso/i18n.sh}"
 [[ -r $INSTALLER_I18N ]] ||
-  INSTALLER_I18N="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../share/omarchy-iso/i18n.sh"
+  INSTALLER_I18N="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../share/sigmaos-iso/i18n.sh"
 source "$INSTALLER_I18N"
-i18n_load "${OMARCHY_ISO_LANGUAGE:-en}"
+i18n_load "${SIGMAOS_ISO_LANGUAGE:-en}"
 i18n_console_font "$TTY_PATH"
 
 # The traced-icon progress screen is vendored from the runtime package this ISO
@@ -37,7 +37,7 @@ i18n_console_font "$TTY_PATH"
 # draws the same screen and the two must never drift apart. On the ISO that
 # vendored copy is what loads; a dry run outside the ISO falls back to the
 # omarchy checkout OMARCHY_PATH points at.
-PROGRESS_ICON="${PROGRESS_ICON:-/usr/share/omarchy-iso/progress-icon.sh}"
+PROGRESS_ICON="${PROGRESS_ICON:-/usr/share/sigmaos-iso/progress-icon.sh}"
 [[ -r $PROGRESS_ICON ]] || PROGRESS_ICON="${OMARCHY_PATH:-/usr/share/omarchy}/install/provisioning/progress-icon.sh"
 if [[ ! -r $PROGRESS_ICON ]]; then
   echo "ERROR: shared progress screen not found at $PROGRESS_ICON" >&2
@@ -48,7 +48,7 @@ source "$PROGRESS_ICON"
 # Autoinstall has no one at the keyboard, and every prompt this dashboard owns
 # reads from the TTY, so each would hang forever. Suppress them here rather than
 # in the scripts they live in: this process is the only owner of the visible UI.
-interactive() { [[ ${OMARCHY_UI_INTERACTIVE:-} != "no" ]]; }
+interactive() { [[ ${SIGMAOS_UI_INTERACTIVE:-} != "no" ]]; }
 
 CSI=$'\033['
 RESET="${CSI}0m"
@@ -191,13 +191,13 @@ FINISH_TOP_ROW=2
 # reachable values and stops moving. No give-up predicate: two discontinuous
 # curves behind a monotonic clamp freeze. With no signal the floor alone still
 # finishes the band.
-EXPECTED_PACKAGES_FILE="${OMARCHY_EXPECTED_PACKAGES_FILE:-}"
+EXPECTED_PACKAGES_FILE="${SIGMAOS_EXPECTED_PACKAGES_FILE:-}"
 if [[ -z $EXPECTED_PACKAGES_FILE ]]; then
   # The count for the default set this machine's platform gets, where the image
   # carries one; the plain set's otherwise.
-  EXPECTED_PACKAGES_FILE=/usr/share/omarchy-iso/expected-packages
-  if [[ -f /usr/share/omarchy-iso/omarchy-hw-platform ]]; then
-    hw_platform=$(/bin/bash -p /usr/share/omarchy-iso/omarchy-hw-platform 2>/dev/null || true)
+  EXPECTED_PACKAGES_FILE=/usr/share/sigmaos-iso/expected-packages
+  if [[ -f /usr/share/sigmaos-iso/sigmaos-hw-platform ]]; then
+    hw_platform=$(/bin/bash -p /usr/share/sigmaos-iso/sigmaos-hw-platform 2>/dev/null || true)
     if [[ -n $hw_platform && -f $EXPECTED_PACKAGES_FILE.$hw_platform ]]; then
       EXPECTED_PACKAGES_FILE=$EXPECTED_PACKAGES_FILE.$hw_platform
     fi
@@ -561,7 +561,7 @@ render_finish() {
     # kmscon draws indexed codes as xterm's own colours and 24-bit ones as
     # given, so there the effect settles on that green by its value.
     local colors=(--xterm-colors) green=2
-    if [[ ${OMARCHY_KMSCON:-} == 1 ]]; then
+    if [[ ${SIGMAOS_KMSCON:-} == 1 ]]; then
       colors=() green=9ece6a
     fi
     timeout 8s ttfx -i "$LOGO_PATH" \
@@ -627,7 +627,7 @@ warm_reboot_path() {
   # still ahead of the moment the user is invited to pull the stick.
   # kmscon too when it draws this screen: it repaints from the medium-backed
   # live root on every frame of the effect and the button.
-  for binary in systemctl ttfx gum timeout stty ${OMARCHY_KMSCON:+kmscon}; do
+  for binary in systemctl ttfx gum timeout stty ${SIGMAOS_KMSCON:+kmscon}; do
     path=$(command -v "$binary" 2>/dev/null) || continue
     cat "$path" >/dev/null 2>&1 || true
     while IFS= read -r dep; do
@@ -667,7 +667,7 @@ reboot_now() {
 reboot_prompt() {
   local prompt_pad label
 
-  # Nobody to confirm; the OMARCHY_UI_AUTO_REBOOT check at the call site still
+  # Nobody to confirm; the SIGMAOS_UI_AUTO_REBOOT check at the call site still
   # applies, so setting both stops on the finish screen without a keyboard.
   interactive || return 0
 
@@ -721,7 +721,7 @@ render_failure_log_tail() {
   width=$((CONTENT_WIDTH - 4))
   (( width < 40 )) && width=40
 
-  tail_log="${OMARCHY_FAILURE_TAIL_LOG:-}"
+  tail_log="${SIGMAOS_FAILURE_TAIL_LOG:-}"
   if [[ -z $tail_log ]]; then
     if [[ -f /mnt/var/log/omarchy-install.log ]]; then
       tail_log=/mnt/var/log/omarchy-install.log
@@ -791,7 +791,7 @@ diagnose_media() {
   local logs=("$LOG_FILE")
 
   [[ -f /mnt/var/log/omarchy-install.log ]] && logs+=(/mnt/var/log/omarchy-install.log)
-  [[ -n ${OMARCHY_FAILURE_TAIL_LOG:-} ]] && logs+=("$OMARCHY_FAILURE_TAIL_LOG")
+  [[ -n ${SIGMAOS_FAILURE_TAIL_LOG:-} ]] && logs+=("$SIGMAOS_FAILURE_TAIL_LOG")
 
   omarchy-install-diagnose-media "${logs[@]}" 2>/dev/null
 }
@@ -863,7 +863,7 @@ failure_menu() {
   local choice uploader
   local -a choices
 
-  [[ ${OMARCHY_UI_FAILURE_ACTION:-} == "exit" ]] && return 0
+  [[ ${SIGMAOS_UI_FAILURE_ACTION:-} == "exit" ]] && return 0
   # The failure screen and log tail have already rendered; exit with the
   # installer's status instead of blocking on a menu nobody can answer.
   interactive || return 0
@@ -1001,9 +1001,9 @@ fi
 # owner completes setup (and sees the send-off) at first boot, so the "Installed
 # Omarchy in ..." celebration and the Reboot Now prompt belong to a direct
 # install only.
-if [[ ${OMARCHY_UI_DEFER_PROVISIONING:-} == "yes" ]]; then
+if [[ ${SIGMAOS_UI_DEFER_PROVISIONING:-} == "yes" ]]; then
   printf '%s' "$CLEAR" >"$TTY_PATH" 2>/dev/null || true
-  [[ ${OMARCHY_UI_AUTO_REBOOT:-} == "no" ]] && exit 0
+  [[ ${SIGMAOS_UI_AUTO_REBOOT:-} == "no" ]] && exit 0
   reboot 2>/dev/null || systemctl reboot 2>/dev/null || true
   exit 0
 fi
@@ -1027,7 +1027,7 @@ if (( finish_render_status != 0 )); then
 fi
 
 if reboot_prompt; then
-  if [[ ${OMARCHY_UI_AUTO_REBOOT:-} == "no" ]]; then
+  if [[ ${SIGMAOS_UI_AUTO_REBOOT:-} == "no" ]]; then
     exit 0
   fi
   printf '%s' "$CLEAR" >"$TTY_PATH" 2>/dev/null || true

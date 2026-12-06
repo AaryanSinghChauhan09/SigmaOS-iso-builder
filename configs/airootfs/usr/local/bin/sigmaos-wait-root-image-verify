@@ -12,7 +12,7 @@
 # starting it if it never did.
 #
 # Also logs the boot device and its I/O scheduler to stdout (the idle class only
-# takes effect under bfq) -- this folds in what used to be omarchy-iso-boot-medium.
+# takes effect under bfq) -- this folds in what used to be sigmaos-iso-boot-medium.
 #
 # Exit 0: image verified (device/scheduler line on stdout). Non-zero: corrupt,
 # missing, or unverifiable -- the message is on stderr with the first line
@@ -21,8 +21,8 @@ set -uo pipefail
 
 UNIT=omarchy-root-image-verify.service
 MIRROR_UNIT=omarchy-mirror-verify.service
-MIRROR_SUMS=/usr/share/omarchy-iso/offline-mirror.sha256
-MIRROR_DIR=/var/cache/omarchy/mirror/offline
+MIRROR_SUMS=/usr/share/sigmaos-iso/offline-mirror.sha256
+MIRROR_DIR=/var/cache/sigmaos/mirror/offline
 BOOT_MEDIUM_MOUNT=/run/archiso/bootmnt
 # archiso names the directory after the architecture, as uname -m does.
 IMAGE="$BOOT_MEDIUM_MOUNT/arch/$(uname -m)/omarchy-root.img.zst"
@@ -46,7 +46,7 @@ unit_prop() {
       break
     fi
     tries=$((tries + 1))
-    sleep "${OMARCHY_VERIFY_RETRY_SECONDS:-5}"
+    sleep "${SIGMAOS_VERIFY_RETRY_SECONDS:-5}"
   done
   printf '%s\n' "$value"
 }
@@ -95,7 +95,7 @@ hash_pct() {
   echo $(((line - 1) * 100 / total))
 }
 
-# --- boot medium + scheduler (absorbed from omarchy-iso-boot-medium) ---
+# --- boot medium + scheduler (absorbed from sigmaos-iso-boot-medium) ---
 src=$(findmnt -no SOURCE "$BOOT_MEDIUM_MOUNT" 2>/dev/null || true)
 if [[ -n $src ]]; then
   disk=$(lsblk -no PKNAME "$src" 2>/dev/null | head -n1)
@@ -121,8 +121,8 @@ fi
 finish_progress() {
   [[ $progress_drawn == true ]] || return 0
   [[ ${1:-} == full ]] &&
-    printf '\r%*s%s: 100%%' "${OMARCHY_VERIFY_PROGRESS_INDENT:-0}" '' "$label" >>"$OMARCHY_VERIFY_PROGRESS" 2>/dev/null
-  printf '\n' >>"$OMARCHY_VERIFY_PROGRESS" 2>/dev/null || true
+    printf '\r%*s%s: 100%%' "${SIGMAOS_VERIFY_PROGRESS_INDENT:-0}" '' "$label" >>"$SIGMAOS_VERIFY_PROGRESS" 2>/dev/null
+  printf '\n' >>"$SIGMAOS_VERIFY_PROGRESS" 2>/dev/null || true
 }
 
 # Wait for one verify unit's verdict: return when it passed, fail() otherwise.
@@ -206,12 +206,12 @@ await_verdict() {
         fi
         # Opt-in live progress for interactive callers (the free-space
         # configurator gate): a \r-updating percent line written to the path in
-        # OMARCHY_VERIFY_PROGRESS (normally /dev/tty). Kept out of stdout, which
+        # SIGMAOS_VERIFY_PROGRESS (normally /dev/tty). Kept out of stdout, which
         # the orchestrator logs line by line, and stderr, whose first line
-        # headlines the dashboard on failure. OMARCHY_VERIFY_PROGRESS_INDENT
+        # headlines the dashboard on failure. SIGMAOS_VERIFY_PROGRESS_INDENT
         # spaces line it up with the caller's own text.
-        if [[ -n ${OMARCHY_VERIFY_PROGRESS:-} ]] && pct=$(hash_pct); then
-          printf '\r%*s%s: %3d%%' "${OMARCHY_VERIFY_PROGRESS_INDENT:-0}" '' "$label" "$pct" >>"$OMARCHY_VERIFY_PROGRESS" 2>/dev/null || true
+        if [[ -n ${SIGMAOS_VERIFY_PROGRESS:-} ]] && pct=$(hash_pct); then
+          printf '\r%*s%s: %3d%%' "${SIGMAOS_VERIFY_PROGRESS_INDENT:-0}" '' "$label" "$pct" >>"$SIGMAOS_VERIFY_PROGRESS" 2>/dev/null || true
           progress_drawn=true
         fi
         # A medium that stopped answering stalls the read without failing it,
@@ -224,7 +224,7 @@ await_verdict() {
         if where=$(hash_where); then
           if [[ $where != "$last_where" ]]; then
             last_where=$where last_move=$SECONDS
-          elif ((SECONDS - last_move >= ${OMARCHY_VERIFY_STALL_SECONDS:-60})); then
+          elif ((SECONDS - last_move >= ${SIGMAOS_VERIFY_STALL_SECONDS:-60})); then
             finish_progress
             fail "install medium stopped responding: try another USB stick or port"$'\n'"reading $what made no progress for $((SECONDS - last_move)) s"
           fi

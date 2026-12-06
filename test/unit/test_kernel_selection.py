@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/omarchy-iso"))
+sys.path.insert(0, str(ROOT / "configs/airootfs/usr/share/sigmaos-iso"))
 sys.modules.setdefault(
     "orchestrator.archinstall_adapter",
     types.ModuleType("orchestrator.archinstall_adapter"),
@@ -78,9 +78,9 @@ class KernelSelectionTest(unittest.TestCase):
                 config_path.write_text(json.dumps(config))
                 creds_path.write_text(json.dumps({"users": [{"username": "test"}]}))
                 with mock.patch.dict(os.environ, {
-                    "OMARCHY_INSTALL_CONFIG": str(config_path),
-                    "OMARCHY_INSTALL_CREDS": str(creds_path),
-                    "OMARCHY_INSTALL_STATE_DIR": str(root / "state"),
+                    "SIGMAOS_INSTALL_CONFIG": str(config_path),
+                    "SIGMAOS_INSTALL_CREDS": str(creds_path),
+                    "SIGMAOS_INSTALL_STATE_DIR": str(root / "state"),
                 }, clear=True), mock.patch.object(context, "_default_kernel", return_value=default):
                     ctx = context.InstallContext.from_env()
                 self.assertEqual(ctx.user_configuration["kernels"], expected)

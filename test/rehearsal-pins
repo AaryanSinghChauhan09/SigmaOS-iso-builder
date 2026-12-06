@@ -10,7 +10,7 @@
 # clones in <dir>, and pushes nothing. It leaves the pinned PKGBUILDs in
 # <dir>/omarchy-pkgs and the pinned source in <dir>/omarchy, for
 #
-#   bin/omarchy-iso-make --local-source <dir>/omarchy <dir>/omarchy-pkgs --rehearsal
+#   bin/sigmaos-iso-make --local-source <dir>/omarchy <dir>/omarchy-pkgs --rehearsal
 #
 # The commits default to the tips of omarchy's quattro and omarchy-pkgs'
 # master. The version is the next candidate of the next feature release: the
@@ -64,15 +64,15 @@ if [[ $arch == x86_64 ]]; then
   image=ghcr.io/archlinux/archlinux:latest
 else
   # One place names the image: the build.
-  image=$(sed -n 's/^ *CONTAINER_IMAGE=\(ghcr\.io\/menci\/archlinuxarm@sha256:[0-9a-f]*\)$/\1/p' "$here/bin/omarchy-iso-make")
-  : "${image:?bin/omarchy-iso-make names no Arch Linux ARM image}"
+  image=$(sed -n 's/^ *CONTAINER_IMAGE=\(ghcr\.io\/menci\/archlinuxarm@sha256:[0-9a-f]*\)$/\1/p' "$here/bin/sigmaos-iso-make")
+  : "${image:?bin/sigmaos-iso-make names no Arch Linux ARM image}"
 fi
 
 docker=(docker)
 docker version >/dev/null 2>&1 || docker=(sudo docker)
 # shellcheck disable=SC2016 # the script expands inside the container
 "${docker[@]}" run --rm -v "$dir:/rehearsal" \
-  -e ARCH="$arch" -e BASE="$base" -e OMARCHY_COMMIT="$omarchy_commit" -e HOST_UID="$(id -u)" \
+  -e ARCH="$arch" -e BASE="$base" -e SIGMAOS_COMMIT="$omarchy_commit" -e HOST_UID="$(id -u)" \
   "$image" bash -euo pipefail -c '
     if [[ $ARCH == aarch64 ]]; then
       # As test/arm64-container: Arch Linux ARM from our mirror, and no
@@ -97,13 +97,13 @@ docker version >/dev/null 2>&1 || docker=(sudo docker)
       env HOME=/home/rehearsal \
       GIT_AUTHOR_NAME="Release rehearsal" GIT_AUTHOR_EMAIL=rehearsal@localhost \
       GIT_COMMITTER_NAME="Release rehearsal" GIT_COMMITTER_EMAIL=rehearsal@localhost \
-      OMARCHY_EDGE_DB_URL="https://pkgs.omarchy.org/rc/$ARCH/omarchy.db.tar.zst" \
-      OMARCHY_RELEASE_CHANNELS="none, a rehearsal" \
+      SIGMAOS_EDGE_DB_URL="https://pkgs.omarchy.org/rc/$ARCH/omarchy.db.tar.zst" \
+      SIGMAOS_RELEASE_CHANNELS="none, a rehearsal" \
       bash -euo pipefail -c "
         cd /rehearsal/omarchy-pkgs
-        bin/omarchy-pkgs release rc --base \"\$BASE\" --commit \"\$OMARCHY_COMMIT\" --no-push --yes
+        bin/omarchy-pkgs release rc --base \"\$BASE\" --commit \"\$SIGMAOS_COMMIT\" --no-push --yes
         git clone --quiet --no-checkout .srcdest/omarchy /rehearsal/omarchy
-        git -C /rehearsal/omarchy checkout --quiet \"\$OMARCHY_COMMIT\"
+        git -C /rehearsal/omarchy checkout --quiet \"\$SIGMAOS_COMMIT\"
       "
   ' >&2
 

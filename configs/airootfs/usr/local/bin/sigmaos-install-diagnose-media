@@ -24,8 +24,8 @@
 
 set -uo pipefail
 
-TARGET_PACKAGE_CACHE="${OMARCHY_TARGET_PACKAGE_CACHE:-/mnt/var/cache/pacman/pkg}"
-OFFLINE_MIRROR="${OMARCHY_OFFLINE_MIRROR:-/var/cache/omarchy/mirror/offline}"
+TARGET_PACKAGE_CACHE="${SIGMAOS_TARGET_PACKAGE_CACHE:-/mnt/var/cache/pacman/pkg}"
+OFFLINE_MIRROR="${SIGMAOS_OFFLINE_MIRROR:-/var/cache/sigmaos/mirror/offline}"
 
 if (( $# == 0 )); then
   echo "Usage: omarchy-install-diagnose-media <log-file>..." >&2

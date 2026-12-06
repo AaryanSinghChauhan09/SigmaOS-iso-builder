@@ -27,7 +27,7 @@ import mmap
 from pathlib import Path
 
 ROOM = 512
-MARKER = b"# omarchy.vconsole_room "
+MARKER = b"# sigmaos.vconsole_room "
 # What the initramfs uses: the console keymap and Plymouth's XKB layout. A
 # FONT= names a file only an initramfs built for it carries.
 SETTINGS = ("KEYMAP", "XKB")

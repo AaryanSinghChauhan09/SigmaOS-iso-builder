@@ -5,10 +5,10 @@ base-devel
 efibootmgr
 intel-ucode
 linux-firmware
-linux-omarchy
-linux-omarchy-headers
+linux-sigmaos
+linux-sigmaos-headers
 limine
-omarchy-keyring
+sigmaos-keyring
 openssh
 pipewire
 snapper

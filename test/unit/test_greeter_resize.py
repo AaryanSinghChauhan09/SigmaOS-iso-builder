@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIGURATOR = ROOT / "configs/airootfs/root/configurator"
-SHARE = ROOT / "configs/airootfs/usr/share/omarchy-iso"
+SHARE = ROOT / "configs/airootfs/usr/share/sigmaos-iso"
 
 
 def function(name: str) -> str:

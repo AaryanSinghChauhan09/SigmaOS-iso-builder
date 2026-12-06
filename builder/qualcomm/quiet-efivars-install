@@ -5,7 +5,7 @@
 # prints "fsopen() failed: Operation not supported" on every live boot. The
 # live root mounts efivarfs again once the driver is there. Quiet that one
 # mount in the image's copy of init_functions, as an installed Omarchy does
-# with its own omarchy-quiet-efivars hook.
+# with its own sigmaos-quiet-efivars hook.
 
 build() {
     local init_functions="$BUILDROOT/init_functions"

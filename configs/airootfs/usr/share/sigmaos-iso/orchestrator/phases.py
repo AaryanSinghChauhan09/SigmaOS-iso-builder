@@ -92,7 +92,7 @@ def _installed_package_count(target: Path) -> int:
         return 0
 
 
-def _expected_package_count(share: Path = Path("/usr/share/omarchy-iso")) -> int:
+def _expected_package_count(share: Path = Path("/usr/share/sigmaos-iso")) -> int:
     # The count for the default set this machine's platform gets, where the
     # image carries one; the plain set's otherwise.
     detected = hw_platform()

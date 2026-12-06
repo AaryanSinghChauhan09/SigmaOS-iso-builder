@@ -16,7 +16,7 @@ from pathlib import Path
 from subprocess import CompletedProcess
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "configs/airootfs/usr/share/omarchy-iso"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "configs/airootfs/usr/share/sigmaos-iso"))
 
 sys.modules.setdefault(
     "orchestrator.archinstall_adapter", types.ModuleType("orchestrator.archinstall_adapter")
@@ -34,9 +34,9 @@ class ContextDeferProvisioningTest(unittest.TestCase):
         self.state_dir = self.dir / "state"
 
         self.env = {
-            "OMARCHY_INSTALL_CONFIG": str(self.dir / "user_configuration.json"),
-            "OMARCHY_INSTALL_CREDS": str(self.dir / "user_credentials.json"),
-            "OMARCHY_INSTALL_STATE_DIR": str(self.state_dir),
+            "SIGMAOS_INSTALL_CONFIG": str(self.dir / "user_configuration.json"),
+            "SIGMAOS_INSTALL_CREDS": str(self.dir / "user_credentials.json"),
+            "SIGMAOS_INSTALL_STATE_DIR": str(self.state_dir),
         }
 
     def write_config(self, config):
@@ -48,7 +48,7 @@ class ContextDeferProvisioningTest(unittest.TestCase):
     def from_env(self, **extra_env):
         env = {**self.env, **extra_env}
         with mock.patch.dict(os.environ, env, clear=False):
-            for key in ("OMARCHY_INSTALL_DEFER_PROVISIONING_FILE", "OMARCHY_INSTALL_OEM_DIR"):
+            for key in ("SIGMAOS_INSTALL_DEFER_PROVISIONING_FILE", "SIGMAOS_INSTALL_OEM_DIR"):
                 if key not in env:
                     os.environ.pop(key, None)
             return InstallContext.from_env()
@@ -75,14 +75,14 @@ class ContextDeferProvisioningTest(unittest.TestCase):
         self.write_config(self.base_config())
         marker = self.dir / "defer_provisioning"
         marker.touch()
-        ctx = self.from_env(OMARCHY_INSTALL_DEFER_PROVISIONING_FILE=str(marker))
+        ctx = self.from_env(SIGMAOS_INSTALL_DEFER_PROVISIONING_FILE=str(marker))
         self.assertTrue(ctx.defer_provisioning)
         self.assertTrue(ctx.omarchy_install["defer_provisioning"])
 
     def test_absent_marker_file_is_not_deferred_provisioning(self):
         self.write_config(self.base_config())
         self.write_creds({"users": [{"username": "jeff"}]})
-        ctx = self.from_env(OMARCHY_INSTALL_DEFER_PROVISIONING_FILE=str(self.dir / "missing-defer_provisioning"))
+        ctx = self.from_env(SIGMAOS_INSTALL_DEFER_PROVISIONING_FILE=str(self.dir / "missing-defer_provisioning"))
         self.assertFalse(ctx.defer_provisioning)
         self.assertEqual(ctx.username, "jeff")
 
@@ -92,12 +92,12 @@ class ContextDeferProvisioningTest(unittest.TestCase):
         oem = self.dir / "oem"
         oem.mkdir()
         self.write_config(self.base_config(defer_provisioning=True))
-        self.assertEqual(self.from_env(OMARCHY_INSTALL_OEM_DIR=str(oem)).oem_dir, oem)
-        self.assertIsNone(self.from_env(OMARCHY_INSTALL_OEM_DIR=str(self.dir / "no-bundle")).oem_dir)
+        self.assertEqual(self.from_env(SIGMAOS_INSTALL_OEM_DIR=str(oem)).oem_dir, oem)
+        self.assertIsNone(self.from_env(SIGMAOS_INSTALL_OEM_DIR=str(self.dir / "no-bundle")).oem_dir)
 
         self.write_config(self.base_config())
         self.write_creds({"users": [{"username": "jeff"}]})
-        self.assertIsNone(self.from_env(OMARCHY_INSTALL_OEM_DIR=str(oem)).oem_dir)
+        self.assertIsNone(self.from_env(SIGMAOS_INSTALL_OEM_DIR=str(oem)).oem_dir)
 
     def test_missing_credentials_without_defer_provisioning_raises(self):
         self.write_config(self.base_config())

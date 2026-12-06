@@ -62,7 +62,7 @@ from .ui import error, info
 # stable package names, while dev/local-source ISOs install the dev package
 # names explicitly instead of relying on provides=omarchy resolution.
 def _iso_ref() -> str:
-    if ref := os.environ.get("OMARCHY_ISO_REF"):
+    if ref := os.environ.get("SIGMAOS_ISO_REF"):
         return ref.strip()
 
     ref_file = Path("/root/omarchy_iso_ref")
@@ -93,7 +93,7 @@ def _default_package_targets() -> dict[str, str]:
 def _package_targets() -> dict[str, str]:
     targets = _default_package_targets()
 
-    targets_file = Path("/usr/share/omarchy-iso/package-targets")
+    targets_file = Path("/usr/share/sigmaos-iso/package-targets")
     if targets_file.exists():
         try:
             for raw in targets_file.read_text().splitlines():
@@ -103,19 +103,19 @@ def _package_targets() -> dict[str, str]:
                 key, value = line.split("=", 1)
                 value = value.strip().strip('"\'')
                 match key.strip():
-                    case "OMARCHY_RUNTIME_PACKAGE":
+                    case "SIGMAOS_RUNTIME_PACKAGE":
                         targets["runtime"] = value
-                    case "OMARCHY_SETTINGS_PACKAGE":
+                    case "SIGMAOS_SETTINGS_PACKAGE":
                         targets["settings"] = value
-                    case "OMARCHY_NVIM_PACKAGE":
+                    case "SIGMAOS_NVIM_PACKAGE":
                         targets["nvim"] = value
         except OSError:
             pass
 
     env_to_key = {
-        "OMARCHY_RUNTIME_PACKAGE": "runtime",
-        "OMARCHY_SETTINGS_PACKAGE": "settings",
-        "OMARCHY_NVIM_PACKAGE": "nvim",
+        "SIGMAOS_RUNTIME_PACKAGE": "runtime",
+        "SIGMAOS_SETTINGS_PACKAGE": "settings",
+        "SIGMAOS_NVIM_PACKAGE": "nvim",
     }
     for env_name, key in env_to_key.items():
         if value := os.environ.get(env_name):
@@ -190,8 +190,8 @@ ROOT_IMAGE_VERIFY_UNIT = "omarchy-root-image-verify.service"
 # The other half of the medium check: the shipped package mirror, hashed by
 # its own unit (build-iso.sh writes the sums).
 MIRROR_VERIFY_UNIT = "omarchy-mirror-verify.service"
-MIRROR_SUMS = Path("/usr/share/omarchy-iso/offline-mirror.sha256")
-OFFLINE_MIRROR = Path("/var/cache/omarchy/mirror/offline")
+MIRROR_SUMS = Path("/usr/share/sigmaos-iso/offline-mirror.sha256")
+OFFLINE_MIRROR = Path("/var/cache/sigmaos/mirror/offline")
 
 
 BOOT_MEDIUM_MOUNT = Path("/run/archiso/bootmnt")
@@ -242,12 +242,12 @@ def _root_image_required_packages() -> list[str]:
 # it here stalled installs at 5% while it ground away in the background, and
 # racing it failed pacstrap with "required key missing from keyring".
 #
-# archinstall is patched in the wrapper (omarchy-iso-install) BEFORE Python
+# archinstall is patched in the wrapper (sigmaos-iso-install) BEFORE Python
 # imports it, so no patching happens here.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Stage vendor-signed Qualcomm firmware before the Windows partition is removed.
-LIVE_FIRMWARE_STAGE = Path("/run/omarchy/firmware")
+LIVE_FIRMWARE_STAGE = Path("/run/sigmaos/firmware")
 TARGET_FIRMWARE_STAGE = Path("var/lib/omarchy/firmware-stage")
 
 
@@ -275,7 +275,7 @@ def prepare_live(ctx: InstallContext) -> None:
         disk = _install_disk(ctx)
         if disk:
             info(f"› cleaning up holders on install disk: {disk}")
-            result = capture(["omarchy-iso-cleanup-disk", disk])
+            result = capture(["sigmaos-iso-cleanup-disk", disk])
             for line in (result.stdout + result.stderr).splitlines():
                 info(f"  {line}")
             if result.returncode != 0:
@@ -1022,7 +1022,7 @@ def _write_root_image_frames(image: Path, device: str,
     # which goes on to the progress bar: from a slow USB stick the write is
     # minutes of the install.
     progress = Path(tempfile.mkdtemp(prefix="omarchy-image-write-")) / "progress"
-    env = {**os.environ, "OMARCHY_IMAGE_WRITE_PROGRESS": str(progress)}
+    env = {**os.environ, "SIGMAOS_IMAGE_WRITE_PROGRESS": str(progress)}
     with _time_step("F1.image_write (parallel frames, O_DIRECT)"):
         proc = subprocess.Popen([str(IMAGE_WRITE), "write", str(image), device],
                                 stderr=subprocess.PIPE, text=True, env=env)
@@ -1885,7 +1885,7 @@ def _mount_offline_package_cache(ctx: InstallContext) -> None:
     duration of package installation. It is unmounted before genfstab so the
     live-only bind can never leak into the installed system's fstab.
     """
-    source = Path("/var/cache/omarchy/mirror/offline")
+    source = Path("/var/cache/sigmaos/mirror/offline")
     target = ctx.target / "var" / "cache" / "pacman" / "pkg"
     if not source.is_dir():
         raise RuntimeError(f"offline package cache missing: {source}")
@@ -1972,7 +1972,7 @@ def _write_language_marker(ctx: InstallContext) -> None:
     marker.chmod(0o644)
 
 
-def _write_region_marker(ctx: InstallContext, preset: Path = Path("/usr/share/omarchy-iso/preset.json")) -> None:
+def _write_region_marker(ctx: InstallContext, preset: Path = Path("/usr/share/sigmaos-iso/preset.json")) -> None:
     """A preset ISO (--preset) that names an Omarchy region, such as cn, hands
     it to the target's /etc/omarchy/region, where the runtime's pacman
     finalizer (omarchy-apply-pacman) puts that region's mirrors first. Every
@@ -2248,7 +2248,7 @@ def _split_partition_device(part_dev: str) -> tuple[str, int]:
 
 
 def _install_debug_enabled() -> bool:
-    return os.environ.get("OMARCHY_INSTALL_DEBUG") == "1" or Path("/usr/share/omarchy-iso/install-debug").exists()
+    return os.environ.get("SIGMAOS_INSTALL_DEBUG") == "1" or Path("/usr/share/sigmaos-iso/install-debug").exists()
 
 
 def _debug_log(ctx: InstallContext, message: str) -> None:
@@ -2307,7 +2307,7 @@ def _prepare_target_setup(ctx: InstallContext) -> None:
     shutil.copy("/etc/pacman.conf", str(ctx.target / "etc" / "pacman.conf"))
 
     bind_mounts = [
-        ("/var/cache/omarchy/mirror/offline", "/var/cache/omarchy/mirror/offline"),
+        ("/var/cache/sigmaos/mirror/offline", "/var/cache/sigmaos/mirror/offline"),
     ]
     # build-iso.sh bundles Node only for a runtime whose setup still unpacks it.
     if NODE_PACKAGES_DIR.is_dir():
@@ -2369,7 +2369,7 @@ def _target_user_env(ctx: InstallContext, user: str) -> list[str]:
 
 # Omarchy's run_logged prints "[<date> <time>] Starting: <script>" as a script
 # begins and "Completed:" (or "Failed:") as it ends.
-_OMARCHY_SCRIPT_LINE = re.compile(rb"^\[[0-9: -]+\] (Starting|Completed|Failed): (\S+)")
+_SIGMAOS_SCRIPT_LINE = re.compile(rb"^\[[0-9: -]+\] (Starting|Completed|Failed): (\S+)")
 
 
 def _run_timing_scripts(cmd: list[str]) -> None:
@@ -2394,7 +2394,7 @@ def _run_timing_scripts(cmd: list[str]) -> None:
                 now = time.monotonic()
                 out.write(line)
                 out.flush()
-                match = _OMARCHY_SCRIPT_LINE.match(line)
+                match = _SIGMAOS_SCRIPT_LINE.match(line)
                 if not match:
                     continue
                 event, script = match.groups()
@@ -2430,20 +2430,20 @@ def _run_target_setup_command(ctx: InstallContext, cmd: list[str], *, user: str 
         with ctx.log_path.open("a", encoding="utf-8") as log:
             log.write(f"[orchestrator] WARNING: failed to bind unified setup log: {exc}\n")
 
-    mirror_channel = _read_omarchy_mirror()
+    mirror_channel = _read_sigmaos_mirror()
     env_extras = [
         "OMARCHY_PATH=/usr/share/omarchy",
         "OMARCHY_INSTALL=/usr/share/omarchy/install",
-        f"OMARCHY_INSTALL_USER={ctx.username}",
-        f"OMARCHY_START_TIME={omarchy_start_time}",
-        f"OMARCHY_START_EPOCH={omarchy_start_epoch}",
-        f"OMARCHY_MIRROR={mirror_channel}",
-        f"OMARCHY_ISO_REF={_iso_ref()}",
-        f"OMARCHY_RUNTIME_PACKAGE={_omarchy_runtime_package()}",
-        f"OMARCHY_SETTINGS_PACKAGE={_omarchy_settings_package()}",
-        f"OMARCHY_NVIM_PACKAGE={_omarchy_nvim_package()}",
-        "OMARCHY_INSTALL_LOG_FILE=/var/log/omarchy-install.log",
-        "OMARCHY_LOG_TO_STDOUT=1",
+        f"SIGMAOS_INSTALL_USER={ctx.username}",
+        f"SIGMAOS_START_TIME={omarchy_start_time}",
+        f"SIGMAOS_START_EPOCH={omarchy_start_epoch}",
+        f"SIGMAOS_MIRROR={mirror_channel}",
+        f"SIGMAOS_ISO_REF={_iso_ref()}",
+        f"SIGMAOS_RUNTIME_PACKAGE={_omarchy_runtime_package()}",
+        f"SIGMAOS_SETTINGS_PACKAGE={_omarchy_settings_package()}",
+        f"SIGMAOS_NVIM_PACKAGE={_omarchy_nvim_package()}",
+        "SIGMAOS_INSTALL_LOG_FILE=/var/log/omarchy-install.log",
+        "SIGMAOS_LOG_TO_STDOUT=1",
         # The install must not wait on a network it may not have. mise reshim
         # resolves the version list of every tool declared in
         # /etc/mise/conf.d/omarchy-tools.toml, all of them version = "latest":
@@ -2455,7 +2455,7 @@ def _run_target_setup_command(ctx: InstallContext, cmd: list[str], *, user: str 
         "MISE_OFFLINE=1",
     ]
     if _install_debug_enabled():
-        env_extras.append("OMARCHY_INSTALL_DEBUG=1")
+        env_extras.append("SIGMAOS_INSTALL_DEBUG=1")
         _debug_log(ctx, "running target setup command: " + " ".join(cmd))
 
     # A private mount namespace keeps this arch-chroot's /proc, /sys and /dev
@@ -2717,7 +2717,7 @@ def _initramfs_module_lines(target: Path) -> set[str]:
 def _prebuilt_module_lines(target: Path) -> set[str]:
     """The same lines as they were when the image's UKI was built
     (build-root-image.sh records them next to it)."""
-    recorded = target / "var" / "lib" / "omarchy-iso" / "prebuilt-uki.modules"
+    recorded = target / "var" / "lib" / "sigmaos-iso" / "prebuilt-uki.modules"
     if not recorded.is_file():
         return set()
     return {line for line in recorded.read_text().splitlines() if line}
@@ -2729,8 +2729,8 @@ def _n1x_prebuilt_uki(target: Path, arm_platform: str) -> Path | None:
     the image's own and n1x.sh's, the NVIDIA stack and the I2C keyboard. An
     N1x whose firmware keeps the GPU off, or that adds anything else, builds
     its own, as every N1x did before."""
-    uki = target / "var" / "lib" / "omarchy-iso" / "prebuilt-uki-n1x.efi"
-    recorded = target / "var" / "lib" / "omarchy-iso" / "prebuilt-uki-n1x.modules"
+    uki = target / "var" / "lib" / "sigmaos-iso" / "prebuilt-uki-n1x.efi"
+    recorded = target / "var" / "lib" / "sigmaos-iso" / "prebuilt-uki-n1x.modules"
     if arm_platform != "n1x" or not uki.is_file() or not recorded.is_file():
         return None
     lines = {line for line in recorded.read_text().splitlines() if line}
@@ -2778,7 +2778,7 @@ def _prebuilt_uki_keymap_stale(target: Path) -> str:
     the record; being wrong that way costs the owner their disk, so unknown
     resolves to us, not to "skip the check".
     """
-    recorded = target / "var" / "lib" / "omarchy-iso" / "prebuilt-uki.keymap"
+    recorded = target / "var" / "lib" / "sigmaos-iso" / "prebuilt-uki.keymap"
     baked = (recorded.read_text().strip() if recorded.is_file() else "") or "us"
     chosen = _keymap_of(target / "etc" / "vconsole.conf")
     return chosen if chosen and chosen != baked else ""
@@ -2922,10 +2922,10 @@ def finalize_limine_boot(ctx: InstallContext) -> None:
     # unlocks it at a passphrase prompt. The same cmdline goes to
     # /etc/default/limine and /etc/kernel/cmdline, where cryptdevice= serves
     # the busybox initramfs the first kernel update's limine-mkinitcpio builds.
-    prebuilt_uki = ctx.target / "var" / "lib" / "omarchy-iso" / "prebuilt-uki.efi"
+    prebuilt_uki = ctx.target / "var" / "lib" / "sigmaos-iso" / "prebuilt-uki.efi"
     # Limine names a UKI after the kernel package it belongs to, and the image
     # records which one it was built with (stock linux on older images).
-    prebuilt_kernel_file = ctx.target / "var" / "lib" / "omarchy-iso" / "prebuilt-uki.kernel"
+    prebuilt_kernel_file = ctx.target / "var" / "lib" / "sigmaos-iso" / "prebuilt-uki.kernel"
     prebuilt_kernel = prebuilt_kernel_file.read_text().strip() if prebuilt_kernel_file.is_file() else "linux"
     uki_name = f"{_uki_prefix(ctx.target, config_text)}_{prebuilt_kernel}.efi"
     esp_uki = esp_root / "EFI" / "Linux" / uki_name
@@ -3139,7 +3139,7 @@ def finalize_boot_and_user(ctx: InstallContext) -> None:
     on their own: 0.8 s and 1.9 s; together they take the longer of the two.
     The user finalizer's chroot runs in a private mount namespace so the two
     arch-chroots do not tear down each other's /proc, /sys and /dev."""
-    if ctx.defer_provisioning or os.environ.get("OMARCHY_SERIAL_FINALIZE") == "1":
+    if ctx.defer_provisioning or os.environ.get("SIGMAOS_SERIAL_FINALIZE") == "1":
         finalize_limine_boot(ctx)
         run_chroot_finalizer(ctx)
         return
@@ -3178,8 +3178,8 @@ def configure_dns_resolver(ctx: InstallContext) -> None:
     resolv_conf.symlink_to(target)
 
 
-def _read_omarchy_mirror() -> str:
-    p = Path("/root/omarchy_mirror")
+def _read_sigmaos_mirror() -> str:
+    p = Path("/root/sigmaos_mirror")
     return p.read_text().strip() if p.exists() else "stable"
 
 
@@ -3514,7 +3514,7 @@ def validate_boot(ctx: InstallContext) -> None:
     _validate_package_signing(ctx)
 
 
-OFFLINE_MIRROR = Path("/var/cache/omarchy/mirror/offline")
+OFFLINE_MIRROR = Path("/var/cache/sigmaos/mirror/offline")
 
 
 def _validate_package_signing(ctx: InstallContext, mirror: Path = OFFLINE_MIRROR) -> None:
@@ -3578,7 +3578,7 @@ def _limine_entries(limine_conf_text: str) -> list[tuple[str, dict[str, str]]]:
     return entries
 
 
-def _base_package_file(share: Path = Path("/usr/share/omarchy-iso")) -> Path:
+def _base_package_file(share: Path = Path("/usr/share/sigmaos-iso")) -> Path:
     """The default set for the platform this machine is, where the image
     carries one; the plain list for every other machine."""
     detected = hw_platform()
@@ -3588,7 +3588,7 @@ def _base_package_file(share: Path = Path("/usr/share/omarchy-iso")) -> Path:
     return share / "omarchy-base.packages"
 
 
-def _platform_delta_packages(target: Path, share: Path = Path("/usr/share/omarchy-iso")) -> list[str]:
+def _platform_delta_packages(target: Path, share: Path = Path("/usr/share/sigmaos-iso")) -> list[str]:
     """What this machine's platform default set adds to the image, which is
     built from the plain set: nothing on a machine without one."""
     base_pkgs_file = _base_package_file(share)

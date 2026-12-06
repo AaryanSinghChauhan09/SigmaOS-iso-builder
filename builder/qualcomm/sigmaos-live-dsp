@@ -6,16 +6,16 @@ check_only=false
 case "${1:-}" in
   --check) check_only=true ;;
   '') ;;
-  *) echo "Usage: omarchy-live-dsp [--check]" >&2; exit 2 ;;
+  *) echo "Usage: sigmaos-live-dsp [--check]" >&2; exit 2 ;;
 esac
 
 skip() {
-  echo "omarchy-live-dsp: skipping DSP startup: $*"
+  echo "sigmaos-live-dsp: skipping DSP startup: $*"
   if $check_only; then exit 1; else exit 0; fi
 }
 
 [[ $(uname -m) == aarch64 ]] || skip "not ARM64"
-grep -Fqw 'omarchy.live_dsp=0' /proc/cmdline && skip "disabled on the kernel command line"
+grep -Fqw 'sigmaos.live_dsp=0' /proc/cmdline && skip "disabled on the kernel command line"
 
 # Keep automatic startup limited to hardware tested with this live sequence.
 [[ -r /proc/device-tree/compatible ]] || skip "no device tree"
@@ -69,7 +69,7 @@ while IFS= read -r source; do
 done <<< "$sources"
 [[ $(wc -l < /proc/swaps) -eq 1 ]] || skip "swap is active"
 
-echo "omarchy-live-dsp: live root and writable layer verified in RAM"
+echo "sigmaos-live-dsp: live root and writable layer verified in RAM"
 $check_only && exit 0
 [[ ! -d /sys/module/qcom_q6v5_pas ]] || skip "driver already loaded"
 exec modprobe -v qcom_q6v5_pas

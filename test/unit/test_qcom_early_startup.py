@@ -77,8 +77,8 @@ class EarlyStartup(unittest.TestCase):
             harness = r'''
 getarg() {
  case "$1" in
- omarchy.qcom_early) printf '%s' "$ENABLED";;
- omarchy.qcom_timeout) printf '%s' "$TIMEOUT";;
+ sigmaos.qcom_early) printf '%s' "$ENABLED";;
+ sigmaos.qcom_timeout) printf '%s' "$TIMEOUT";;
  modprobe.blacklist) printf '%s' "$BLACKLIST";;
  archisosearchuuid) printf '%s' "$UUID";;
  module_blacklist) printf '%s' "$KERNEL_BLACKLIST";;

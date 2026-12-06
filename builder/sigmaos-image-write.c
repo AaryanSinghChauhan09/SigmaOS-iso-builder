@@ -449,7 +449,7 @@ static void plan_order(size_t size, unsigned char *vec)
 }
 
 /*
- * With OMARCHY_IMAGE_WRITE_PROGRESS set to a file, "<frames taken> <frames>"
+ * With SIGMAOS_IMAGE_WRITE_PROGRESS set to a file, "<frames taken> <frames>"
  * goes there four times a second and once more when the workers are done, for the
  * installer's progress bar. Best effort: a sample that cannot be written is
  * skipped, and a reader may see the file empty between two samples.
@@ -510,8 +510,8 @@ static int write_image(const char *path, const char *target, int threads)
 	if (i == 0)
 		die(FAILED, "cannot start a thread");
 	started = i;
-	if (getenv("OMARCHY_IMAGE_WRITE_PROGRESS"))
-		report_progress(getenv("OMARCHY_IMAGE_WRITE_PROGRESS"), started);
+	if (getenv("SIGMAOS_IMAGE_WRITE_PROGRESS"))
+		report_progress(getenv("SIGMAOS_IMAGE_WRITE_PROGRESS"), started);
 	while (i--)
 		pthread_join(tid[i], NULL);
 	t2 = now_ns();

@@ -1,4 +1,4 @@
 #!/bin/bash
 set -euo pipefail
-cd /usr/share/omarchy-iso
+cd /usr/share/sigmaos-iso
 exec python -m orchestrator.luks_calibration "$@"

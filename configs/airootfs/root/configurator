@@ -1,11 +1,11 @@
 #!/bin/bash
 
 # On the live ISO, .automated_script.sh exports OMARCHY_PATH and the package
-# targets before running us. The defaults keep bin/omarchy-iso-configurator
+# targets before running us. The defaults keep bin/sigmaos-iso-configurator
 # dry runs working outside the ISO.
 OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
-OMARCHY_RUNTIME_PACKAGE="${OMARCHY_RUNTIME_PACKAGE:-omarchy}"
-OMARCHY_SETTINGS_PACKAGE="${OMARCHY_SETTINGS_PACKAGE:-omarchy-settings}"
+SIGMAOS_RUNTIME_PACKAGE="${SIGMAOS_RUNTIME_PACKAGE:-omarchy}"
+SIGMAOS_SETTINGS_PACKAGE="${SIGMAOS_SETTINGS_PACKAGE:-omarchy-settings}"
 
 LOGO_PATH="$OMARCHY_PATH/logo.txt"
 
@@ -16,8 +16,8 @@ LOGO_PATH="$OMARCHY_PATH/logo.txt"
 # the runtime package this ISO bundles, so the two can never offer different
 # layouts or accept different usernames. On the ISO that vendored copy is what
 # loads; a dry run outside the ISO falls back to the omarchy checkout
-# bin/omarchy-iso-configurator already points OMARCHY_PATH at.
-SETUP_FORM="${SETUP_FORM:-/usr/share/omarchy-iso/setup-form.sh}"
+# bin/sigmaos-iso-configurator already points OMARCHY_PATH at.
+SETUP_FORM="${SETUP_FORM:-/usr/share/sigmaos-iso/setup-form.sh}"
 [[ -r $SETUP_FORM ]] || SETUP_FORM="$OMARCHY_PATH/install/provisioning/setup-form.sh"
 if [[ ! -r $SETUP_FORM ]]; then
   echo "ERROR: shared setup form not found at $SETUP_FORM" >&2
@@ -27,9 +27,9 @@ source "$SETUP_FORM"
 
 # Partition creation helpers, shared with test/partition-numbering-test.sh so
 # the numbering logic can be exercised without a real disk.
-DISK_PARTITIONING="${DISK_PARTITIONING:-/usr/share/omarchy-iso/disk-partitioning.sh}"
+DISK_PARTITIONING="${DISK_PARTITIONING:-/usr/share/sigmaos-iso/disk-partitioning.sh}"
 [[ -r $DISK_PARTITIONING ]] ||
-  DISK_PARTITIONING="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../usr/share/omarchy-iso/disk-partitioning.sh"
+  DISK_PARTITIONING="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../usr/share/sigmaos-iso/disk-partitioning.sh"
 if [[ ! -r $DISK_PARTITIONING ]]; then
   echo "ERROR: disk partitioning helpers not found at $DISK_PARTITIONING" >&2
   exit 1
@@ -37,9 +37,9 @@ fi
 source "$DISK_PARTITIONING"
 
 # Installer strings in the language picked on the first screen; t <key> [args].
-INSTALLER_I18N="${INSTALLER_I18N:-/usr/share/omarchy-iso/i18n.sh}"
+INSTALLER_I18N="${INSTALLER_I18N:-/usr/share/sigmaos-iso/i18n.sh}"
 [[ -r $INSTALLER_I18N ]] ||
-  INSTALLER_I18N="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../usr/share/omarchy-iso/i18n.sh"
+  INSTALLER_I18N="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../usr/share/sigmaos-iso/i18n.sh"
 if [[ ! -r $INSTALLER_I18N ]]; then
   echo "ERROR: installer strings not found at $INSTALLER_I18N" >&2
   exit 1
@@ -175,7 +175,7 @@ greeter() {
   # kmscon draws 256-colour codes as xterm's own colours, not the palette's,
   # and 24-bit ones as given: there the stops are the palette's green and cyan.
   local colors=(--xterm-colors) green=2 bright_green=10 cyan=6
-  if [[ ${OMARCHY_KMSCON:-} == 1 ]]; then
+  if [[ ${SIGMAOS_KMSCON:-} == 1 ]]; then
     colors=() green=9ece6a bright_green=9ece6a cyan=7dcfff
   fi
   printf '\033[%d;1H\0337' "$((logo_row + logo_h))"
@@ -257,7 +257,7 @@ LANGUAGES_JSON="${LANGUAGES_JSON:-$OMARCHY_PATH/default/i18n/locales.json}"
 
 # A preset ISO (--preset) answers any of the language, the keyboard (a label
 # of the setup form's list) and the timezone, and does not ask for those.
-PRESET_FILE="${PRESET_FILE:-$OMARCHY_ISO_SHARE/preset.json}"
+PRESET_FILE="${PRESET_FILE:-$SIGMAOS_ISO_SHARE/preset.json}"
 preset() {
   jq -r --arg field "$1" '.[$field] // empty' "$PRESET_FILE" 2>/dev/null || true
 }
@@ -271,7 +271,7 @@ language=${preset_language:-en}
 # cannot guess a timezone. A language with no single country (English, Arabic,
 # Swahili, Tamil) falls back to UTC: with no fallback the form opens a search,
 # where Enter takes the first zone, Africa/Abidjan.
-LANGUAGE_DEFAULTS="${LANGUAGE_DEFAULTS:-$OMARCHY_ISO_SHARE/language-defaults.json}"
+LANGUAGE_DEFAULTS="${LANGUAGE_DEFAULTS:-$SIGMAOS_ISO_SHARE/language-defaults.json}"
 
 language_default() {
   jq -r --arg code "$language" --arg field "$1" '.[$code][$field] // empty' "$LANGUAGE_DEFAULTS" 2>/dev/null
@@ -280,13 +280,13 @@ language_default() {
 set_form_language() {
   # The form's text comes from Omarchy's catalogs, which have every language;
   # on a console that cannot draw this one it stays English like the rest.
-  OMARCHY_FORM_LANGUAGE=$language
-  i18n_translated "$language" || OMARCHY_FORM_LANGUAGE=en
-  OMARCHY_FORM_KEYBOARD_DEFAULT=$(language_default keyboard)
-  OMARCHY_FORM_KEYBOARD_DEFAULT=${OMARCHY_FORM_KEYBOARD_DEFAULT:-English (US)}
-  OMARCHY_FORM_TIMEZONE_FALLBACK=$(language_default timezone)
-  OMARCHY_FORM_TIMEZONE_FALLBACK=${OMARCHY_FORM_TIMEZONE_FALLBACK:-UTC}
-  export OMARCHY_FORM_LANGUAGE OMARCHY_FORM_KEYBOARD_DEFAULT OMARCHY_FORM_TIMEZONE_FALLBACK
+  SIGMAOS_FORM_LANGUAGE=$language
+  i18n_translated "$language" || SIGMAOS_FORM_LANGUAGE=en
+  SIGMAOS_FORM_KEYBOARD_DEFAULT=$(language_default keyboard)
+  SIGMAOS_FORM_KEYBOARD_DEFAULT=${SIGMAOS_FORM_KEYBOARD_DEFAULT:-English (US)}
+  SIGMAOS_FORM_TIMEZONE_FALLBACK=$(language_default timezone)
+  SIGMAOS_FORM_TIMEZONE_FALLBACK=${SIGMAOS_FORM_TIMEZONE_FALLBACK:-UTC}
+  export SIGMAOS_FORM_LANGUAGE SIGMAOS_FORM_KEYBOARD_DEFAULT SIGMAOS_FORM_TIMEZONE_FALLBACK
 }
 
 language_label() {
@@ -300,7 +300,7 @@ language_rows() {
   local translated code
   # Native names only for catalogs this console can draw: a CJK name would be
   # boxes on the plain console, so there Chinese is listed by its English name.
-  translated=$(for code in $(cd "$OMARCHY_ISO_I18N_DIR" && printf '%s\n' *.json | sed 's/\.json$//'); do
+  translated=$(for code in $(cd "$SIGMAOS_ISO_I18N_DIR" && printf '%s\n' *.json | sed 's/\.json$//'); do
     i18n_translated "$code" && printf '%s\n' "$code"
   done | jq -R . | jq -sc .)
   jq -r --argjson translated "$translated" '
@@ -328,7 +328,7 @@ language_form() {
         --selected "$(language_label "$language")" --header "$(t language.header)") && status=0 || status=$?
       ((status == 0)) && [[ -n $choice ]] && break
 
-      if ((status == OMARCHY_FORM_SIGNAL)) && confirm_prepare_for_another_owner; then
+      if ((status == SIGMAOS_FORM_SIGNAL)) && confirm_prepare_for_another_owner; then
         defer_provisioning=true
         return 0
       fi
@@ -351,7 +351,7 @@ keyboard_form() {
     # like a picked one, so the disk password is typed under it.
     if [[ -n $preset_keyboard ]]; then
       IFS='|' read -r keyboard_label keyboard keyboard_input_method keyboard_xkb_layout < <(
-        printf '%s\n' "$OMARCHY_KEYBOARD_LAYOUTS" | awk -F'|' -v c="$preset_keyboard" '$1==c{print; exit}')
+        printf '%s\n' "$SIGMAOS_KEYBOARD_LAYOUTS" | awk -F'|' -v c="$preset_keyboard" '$1==c{print; exit}')
       keyboard_input_method=${keyboard_input_method:-none}
       break
     fi
@@ -369,13 +369,13 @@ keyboard_form() {
     ((status == 0)) && break
 
     # Esc means "back", to the language picker, which can arm deferred provisioning.
-    if ((status == OMARCHY_FORM_BACK)); then
+    if ((status == SIGMAOS_FORM_BACK)); then
       language_form
       $defer_provisioning && return 0
       continue
     fi
 
-    ((status == OMARCHY_FORM_SIGNAL)) && continue
+    ((status == SIGMAOS_FORM_SIGNAL)) && continue
     abort
   done
 
@@ -389,9 +389,9 @@ keyboard_form() {
   # relaunch it with the layout just picked so the password is typed under the
   # layout it will be entered with at boot, and with the Han forms of a
   # language picked again on the way back (Chinese, then Japanese).
-  if [[ ${OMARCHY_KMSCON:-} == 1 ]] &&
-    [[ $(omarchy_keymap_xkb "$keyboard") != "${OMARCHY_KMSCON_XKB:-}" ||
-      $(omarchy_kmscon_face "$language") != "${OMARCHY_KMSCON_FACE:-}" ]]; then
+  if [[ ${SIGMAOS_KMSCON:-} == 1 ]] &&
+    [[ $(omarchy_keymap_xkb "$keyboard") != "${SIGMAOS_KMSCON_XKB:-}" ||
+      $(omarchy_kmscon_face "$language") != "${SIGMAOS_KMSCON_FACE:-}" ]]; then
     switch_to_kmscon user
   fi
 }
@@ -403,10 +403,10 @@ keyboard_form() {
 # configurator saves the answers so far and exits 75; .automated_script.sh
 # starts kmscon again, which runs the installer from the saved stage.
 
-KMSCON_RESUME=${KMSCON_RESUME:-/run/omarchy-iso/kmscon-resume}
+KMSCON_RESUME=${KMSCON_RESUME:-/run/sigmaos-iso/kmscon-resume}
 KMSCON_SWITCH=75
 # The runtime's launcher, for the layout and font kmscon would start with.
-KMSCON_LIB="${KMSCON_LIB:-/usr/share/omarchy-iso/kmscon.sh}"
+KMSCON_LIB="${KMSCON_LIB:-/usr/share/sigmaos-iso/kmscon.sh}"
 [[ -r $KMSCON_LIB ]] || KMSCON_LIB="$OMARCHY_PATH/install/provisioning/kmscon.sh"
 # shellcheck disable=SC1090
 source "$KMSCON_LIB"
@@ -442,7 +442,7 @@ confirm_prepare_for_another_owner() {
 user_form() {
   step "$(t user.intro)"
 
-  # Each prompt reports 0 (set), OMARCHY_FORM_BACK (Esc), or OMARCHY_FORM_SIGNAL
+  # Each prompt reports 0 (set), SIGMAOS_FORM_BACK (Esc), or SIGMAOS_FORM_SIGNAL
   # (Ctrl+C). Both non-zero cases unwind to user_step, which decides what they
   # mean here; the form itself never aborts.
   if [[ -n $preset_timezone ]]; then
@@ -470,7 +470,7 @@ user_step() {
       # Esc unwinds to the start of the form. Ctrl+C has no side channel in the
       # user step (only the keyboard and disk screens give it a meaning), so it
       # keeps its long-standing behaviour of ending the install.
-      ((status == OMARCHY_FORM_BACK)) || abort
+      ((status == SIGMAOS_FORM_BACK)) || abort
       keyboard_form
       $defer_provisioning && return 0
       continue
@@ -585,7 +585,7 @@ detect_bitlocker() {
 # qcom-firmware-<folder>, by the folder-to-name mapping Omarchy's
 # install/hardware/qualcomm/oem-firmware.sh uses to install it.
 qualcomm_firmware_uncovered() {
-  local db=/var/cache/omarchy/mirror/offline/offline.db.tar.gz file folder name
+  local db=/var/cache/sigmaos/mirror/offline/offline.db.tar.gz file folder name
   local -A provided=()
   if [[ -r $db ]]; then
     while IFS= read -r name; do
@@ -612,7 +612,7 @@ stage_qualcomm_firmware() {
   command -v qcom-firmware-extract >/dev/null 2>&1 || return 0
   [[ -d /sys/firmware/devicetree/base ]] || return 0
 
-  local stage=/run/omarchy/firmware log=/run/omarchy/firmware-stage.log
+  local stage=/run/sigmaos/firmware log=/run/sigmaos/firmware-stage.log
   local missing saved=0 name
   local -a uncovered=()
   local -A staged=()
@@ -621,7 +621,7 @@ stage_qualcomm_firmware() {
   ((missing > 0)) || return 0
 
   step "$(t firmware.title)"
-  # The redirection needs /run/omarchy; without it the shell never ran the
+  # The redirection needs /run/sigmaos; without it the shell never ran the
   # staging and every machine read "No Windows firmware found".
   mkdir -p "${log%/*}"
   qcom-firmware-extract --stage "$stage" >"$log" 2>&1 || true
@@ -663,12 +663,12 @@ detect_windows_esp() {
     tmp_mp=$(mktemp -d)
     if mount -t vfat -o ro "$p" "$tmp_mp" 2>/dev/null; then
       if [[ -d "$tmp_mp/EFI/Microsoft" ]]; then
-        umount "$tmp_mp" 2>>"${OMARCHY_INSTALL_LOG_FILE:-/dev/null}"
-        rmdir "$tmp_mp" 2>>"${OMARCHY_INSTALL_LOG_FILE:-/dev/null}"
+        umount "$tmp_mp" 2>>"${SIGMAOS_INSTALL_LOG_FILE:-/dev/null}"
+        rmdir "$tmp_mp" 2>>"${SIGMAOS_INSTALL_LOG_FILE:-/dev/null}"
         echo "$p"
         return 0
       fi
-      umount "$tmp_mp" 2>>"${OMARCHY_INSTALL_LOG_FILE:-/dev/null}"
+      umount "$tmp_mp" 2>>"${SIGMAOS_INSTALL_LOG_FILE:-/dev/null}"
     fi
     rmdir "$tmp_mp" 2>/dev/null || true
   done
@@ -995,11 +995,11 @@ run_partition_execute() {
     # create_partition reports the number parted actually used; nothing here
     # may assume it. It sets created_partition_number rather than printing so
     # the rollback bookkeeping survives (a $(...) would subshell it away).
-    create_partition "$disk" "$EFI_START_B" "$EFI_END_B" fat32 OMARCHY_EFI ||
+    create_partition "$disk" "$EFI_START_B" "$EFI_END_B" fat32 SIGMAOS_EFI ||
       disk_abort_hook "$(t partitions.efiFailed "$disk")"
     efi_part_num="$created_partition_number"
 
-    create_partition "$disk" "$ROOT_START_B" "$ROOT_END_B" btrfs OMARCHY_ROOT ||
+    create_partition "$disk" "$ROOT_START_B" "$ROOT_END_B" btrfs SIGMAOS_ROOT ||
       disk_abort_hook "$(t partitions.rootFailed "$disk")"
     root_part_num="$created_partition_number"
 
@@ -1011,7 +1011,7 @@ run_partition_execute() {
 
     # Its warnings go to stderr, which reaches the tty unpadded; keep them in
     # the log.
-    partprobe "$disk" 2>>"${OMARCHY_INSTALL_LOG_FILE:-/dev/null}"
+    partprobe "$disk" 2>>"${SIGMAOS_INSTALL_LOG_FILE:-/dev/null}"
     sync
     settle_devices
 
@@ -1067,8 +1067,8 @@ run_partition_execute() {
     for subvol in @ @home @log @pkg; do
       disk_step "creating subvolume $subvol" btrfs subvolume create "/mnt/btrfs-root/$subvol"
     done
-    umount /mnt/btrfs-root 2>>"${OMARCHY_INSTALL_LOG_FILE:-/dev/null}"
-    rmdir /mnt/btrfs-root 2>>"${OMARCHY_INSTALL_LOG_FILE:-/dev/null}"
+    umount /mnt/btrfs-root 2>>"${SIGMAOS_INSTALL_LOG_FILE:-/dev/null}"
+    rmdir /mnt/btrfs-root 2>>"${SIGMAOS_INSTALL_LOG_FILE:-/dev/null}"
 
     disk_step "mounting the target root" \
       mount -o noatime,compress=zstd,subvol=@ "$root_mapper" /mnt
@@ -1080,7 +1080,7 @@ run_partition_execute() {
     disk_step "mounting the package cache" \
       mount -o noatime,compress=zstd,subvol=@pkg "$root_mapper" /mnt/var/cache/pacman/pkg
 
-    disk_step "creating the ESP filesystem on $efi_dev" mkfs.fat -F32 -n OMARCHY_EFI "$efi_dev"
+    disk_step "creating the ESP filesystem on $efi_dev" mkfs.fat -F32 -n SIGMAOS_EFI "$efi_dev"
     # Typed, not probed: an unrecognised probe walks /proc/filesystems, and on
     # the live ISO squashfs answers first.
     disk_step "mounting the ESP" mount -t vfat "$efi_dev" /mnt"$esp_mount_in_target"
@@ -1169,8 +1169,8 @@ $archinstall_custom_servers
         "base-devel",
         "git",
         "omarchy-keyring",
-        "$OMARCHY_SETTINGS_PACKAGE",
-        "$OMARCHY_RUNTIME_PACKAGE"
+        "$SIGMAOS_SETTINGS_PACKAGE",
+        "$SIGMAOS_RUNTIME_PACKAGE"
     ],
     "profile_config": {
         "gfx_driver": null,
@@ -1219,7 +1219,7 @@ disk_form() {
   local status
   while true; do
     selected_display=$(echo "$disk_options" | gum choose --header "$(t disk.header)") && break || status=$?
-    ((status == OMARCHY_FORM_BACK)) || abort
+    ((status == SIGMAOS_FORM_BACK)) || abort
   done
   disk=$(echo "$selected_display" | awk '{print $1}')
 }
@@ -1272,7 +1272,7 @@ requires_full_disk_install() {
   [[ -z "$free_space_b" || "$free_space_b" -eq 0 ]]
 }
 
-# Returns gum's status: OMARCHY_FORM_BACK for Esc, OMARCHY_FORM_SIGNAL for
+# Returns gum's status: SIGMAOS_FORM_BACK for Esc, SIGMAOS_FORM_SIGNAL for
 # Ctrl+C.
 install_mode_form() {
   local free_space_offered=false other_disk_offered=true choice choices=()
@@ -1368,7 +1368,7 @@ select_installation() {
       # still ends the install.
       install_mode_form && status=0 || status=$?
       if ((status != 0)); then
-        ((status == OMARCHY_FORM_BACK)) || abort
+        ((status == SIGMAOS_FORM_BACK)) || abort
         install_mode="other_disk"
       fi
     fi
@@ -1407,7 +1407,7 @@ install_target="full_disk"
 only_disk=false
 oem_install=false
 if [[ ${1:-} == "--oem" ]]; then
-  [[ -f /usr/share/omarchy-iso/oem-install ]] || { echo "OEM install requires an OEM ISO" >&2; exit 1; }
+  [[ -f /usr/share/sigmaos-iso/oem-install ]] || { echo "OEM install requires an OEM ISO" >&2; exit 1; }
   oem_install=true
   defer_provisioning=true
 fi
@@ -1427,7 +1427,7 @@ if [[ -z $resume_stage ]]; then
   # isn't measured against the transient 80-column boot console. kmscon's
   # grid is settled from its first frame, and waiting would only hold an empty
   # screen up before the welcome.
-  [[ ${OMARCHY_KMSCON:-} == 1 ]] || wait_for_stable_terminal
+  [[ ${SIGMAOS_KMSCON:-} == 1 ]] || wait_for_stable_terminal
   i18n_console_font "$(tty 2>/dev/null)"
 
   # A preset language greets in that language.
@@ -1468,7 +1468,7 @@ if $defer_provisioning; then
   # Jump straight to disk selection + overwrite confirmation (encrypted by
   # default, Ctrl+C toggles unencrypted). deferred provisioning is always a full-disk install.
   if $oem_install; then
-    disk=$(python3 /usr/share/omarchy-iso/oem-disk.py) || exit 1
+    disk=$(python3 /usr/share/sigmaos-iso/oem-disk.py) || exit 1
     encrypt_installation=true
     clear_logo
     say "OEM install: preparing $disk for another owner"
@@ -1500,12 +1500,12 @@ if [[ $install_target == "free_space" ]]; then
   # boot-time hasher's verdict, waiting for it if it is still running. (2>&1
   # 1>/dev/null captures stderr, where the failure message is, and drops the
   # boot-medium/scheduler line on stdout — the orchestrator logs that later.
-  # OMARCHY_VERIFY_PROGRESS routes a live percent line straight to the
+  # SIGMAOS_VERIFY_PROGRESS routes a live percent line straight to the
   # terminal while the hash is still running, so a wait on a slow medium
   # shows movement instead of a frozen step header.)
   if [[ ${1:-} != "dry" ]]; then
     step "$(t verify.title)"
-    if ! verify_error=$(OMARCHY_VERIFY_PROGRESS=/dev/tty OMARCHY_VERIFY_PROGRESS_INDENT="$PADDING_LEFT" \
+    if ! verify_error=$(SIGMAOS_VERIFY_PROGRESS=/dev/tty SIGMAOS_VERIFY_PROGRESS_INDENT="$PADDING_LEFT" \
       omarchy-wait-root-image-verify 2>&1 1>/dev/null); then
       abort "$(head -1 <<<"$verify_error")"
     fi
@@ -1666,8 +1666,8 @@ $archinstall_custom_servers
         "base-devel",
         "git",
         "omarchy-keyring",
-        "$OMARCHY_SETTINGS_PACKAGE",
-        "$OMARCHY_RUNTIME_PACKAGE"
+        "$SIGMAOS_SETTINGS_PACKAGE",
+        "$SIGMAOS_RUNTIME_PACKAGE"
     ],
     "profile_config": {
         "gfx_driver": null,
