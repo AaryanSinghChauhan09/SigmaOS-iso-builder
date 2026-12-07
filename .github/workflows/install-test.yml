@@ -22,7 +22,7 @@ on:
   pull_request:
   # Each merge records quattro's numbers, which PR comments compare against.
   push:
-    branches: [quattro]
+    branches: [quattro, main]
   # By hand, the ISO can be built from another package channel: rc builds a
   # release candidate the way sigmaos-release does (sigmaos-iso-make --rc), to
   # test a fresh install of it, on both architectures, and stable the release
