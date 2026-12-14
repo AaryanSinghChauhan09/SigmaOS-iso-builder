@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-iso-builder
 - **Description:** SigmaOS sigmaos-iso-builder component
-- **Implementation:** No source files detected (meta/docs only)
-- **Language:** shell · **Maturity:** unknown
-- **Tests:** no `tests/` dir · **CI workflows:** 5
-- **Last commit:** fix: mark sigmaos-n1x-live-probe executable (2026-12-10)
+- **Implementation:** Rust crate — 1 source file(s), ~23 LOC
+- **Language:** rust · **Maturity:** unknown
+- **Tests:** no `tests/` dir · **CI workflows:** 6
+- **Last commit:** chore: add standard SigmaOS files to SigmaOS-iso-builder (2026-12-11)
 - **Working tree:** clean
 
 ## Connection status
