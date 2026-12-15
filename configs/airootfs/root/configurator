@@ -706,7 +706,7 @@ detect_kernel() {
 # a variable's value: $repo/$arch stay literal here without backslashes.
 if [[ $iso_arch == aarch64 ]]; then
   limine_efi_binary="limine_aa64.efi"
-  archinstall_custom_servers='            {"url": "https://arm-mirror.omarchy.org/$arch/$repo"}'
+  archinstall_custom_servers='            {"url": "https://arm-mirror.sigmaos.org/$arch/$repo"}'
 else
   limine_efi_binary="limine_x64.efi"
   archinstall_custom_servers='            {"url": "https://mirror.omarchy.org/$repo/os/$arch"},
