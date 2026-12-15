@@ -153,7 +153,7 @@ jobs:
               # The tools come from our own Arch mirror first, the public ones
               # after it. A mirror that drops one file must not fail the test:
               # try again.
-              sed -i "1i Server = https://mirror.sigmaos.org/\$repo/os/\$arch" /etc/pacman.d/mirrorlist
+              sed -i "1i Server = https://geo.mirror.pkgbuild.com/\$repo/os/\$arch" /etc/pacman.d/mirrorlist
               for attempt in 1 2 3; do
                 pacman -Syu --noconfirm --needed qemu-system-x86 qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga qemu-img edk2-ovmf socat \
                   imagemagick tesseract tesseract-data-eng mtools dosfstools jq openssh openssl python curl binutils >/dev/null && break
