@@ -525,7 +525,7 @@ answer_luks_prompt() {
 
   if grep -qiE "password is required|enter passphrase|unlocking" <<<"$text"; then
     capture_console "success-$shot"
-  elif [[ ${screen_words,,} =~ ^([a-z]{0,3}arch[a-z]{0,3})?$ ]]; then
+  elif [[ ${screen_words,,} =~ ^([a-z]{0,3}(arch|sigma)[a-z]{0,3})?$ ]]; then
     ((++logo_samples >= 2)) || return 1
     capture_console "success-$shot-blind"
     logo_samples=0
