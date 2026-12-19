@@ -1,6 +1,6 @@
 ---
 name: sigmaos-iso-builder-maintenance
-description: Maintain SigmaOS-iso-builder (sigmaos): SigmaOS sigmaos-iso-builder component
+description: "Maintain SigmaOS-iso-builder (sigmaos): SigmaOS sigmaos-iso-builder component"
 ---
 
 # SigmaOS-iso-builder Maintenance & Parity Skill
