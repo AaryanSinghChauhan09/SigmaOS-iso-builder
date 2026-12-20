@@ -163,10 +163,14 @@ jobs:
       # commit never changes.
       - name: Commit the pictures
         id: pictures
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           [ -s evidence/before.png ] || [ -s evidence/after.png ] || { echo "no pictures to commit"; exit 0; }
-          url=https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git
+          # Configure git to use the GitHub token securely (never in URL)
+          git config --global credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
+          url=https://github.com/$GITHUB_REPOSITORY.git
           dir=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT
           git init -q shots && cd shots
           git config user.name "github-actions[bot]"

@@ -24,7 +24,13 @@ RELEASE_ISO="${SIGMAOS_INTEGRATION_RELEASE_ISO:-false}"
 BOOT_TIMEOUT=600
 
 GUEST_USER="sigmaos"
-GUEST_PASSWORD="sigmaos"
+# Guest password must be set via SIGMAOS_GUEST_PASSWORD env var; never hardcode.
+GUEST_PASSWORD="${SIGMAOS_GUEST_PASSWORD:-}"
+if [ -z "$GUEST_PASSWORD" ]; then
+    echo "ERROR: SIGMAOS_GUEST_PASSWORD environment variable is not set" >&2
+    echo "Set it to a strong password before running integration tests." >&2
+    exit 1
+fi
 GUEST_HOSTNAME="sigmaos-test"
 
 SCENARIO="${SCENARIO:-$(basename "${0%-test.sh}")}"

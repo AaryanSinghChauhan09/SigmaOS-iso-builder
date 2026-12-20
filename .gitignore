@@ -12,3 +12,4 @@ test-runs/**
 
 # Rust build artifacts
 /target/
+.env
