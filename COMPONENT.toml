@@ -4,7 +4,7 @@ kind = "component"
 version = "0.1.0"
 license = "GPL-3.0-or-later"
 id = "sigmaos-iso-builder"
-description = "SigmaOS sigmaos-iso-builder component"
+description = "> Forked from [omacom/omarchy-iso](https://github.com/omacom/omarchy-iso) (MIT). See `SIGMAOS_FORK.md`"
 
 [component.metadata]
 category = "sigmaos"
