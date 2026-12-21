@@ -26,7 +26,7 @@ Use this skill whenever modifying `SigmaOS-iso-builder` code, tests, manifests, 
 ## 2. Current Status
 
 - **Working State:** Implemented & Tested
-- **Maturity:** Unspecified
+- **Maturity:** implemented
 - **Test Evidence:** See STATUS.md for verification evidence
 - **Next Milestone:** See STATUS.md §1 and wiki REMAINING_WORK.md backlog
 - **CI Workflows:** install-test-comment.yml, install-test.yml, nightly-build.yml, unit-test.yml, upgrade-test.yml
