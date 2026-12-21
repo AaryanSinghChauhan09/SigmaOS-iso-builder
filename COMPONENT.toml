@@ -10,3 +10,6 @@ description = "SigmaOS iso-builder component - archiso image builder"
 category = "sigmaos"
 branch = "main"
 docs = "github-wiki"
+
+[maturity]
+status = "implemented"
