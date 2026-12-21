@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-iso-builder
 - **Description:** > Forked from [omacom/omarchy-iso](https://github.com/omacom/omarchy-iso) (MIT). See `SIGMAOS_FORK.md`
-- **Implementation:** No source files detected (meta/docs only)
+- **Implementation:** 92 shell script(s), ~12801 LOC
 - **Language:** shell · **Maturity:** unknown
 - **Tests:** no `tests/` dir · **CI workflows:** 5
-- **Last commit:** docs: fix build/test gates in wiki staging and agent rules (2026-12-21)
+- **Last commit:** docs(skill): fill maintenance status from STATUS.md + README touch-ups (2026-12-21)
 - **Working tree:** clean
 
 ## Connection status
