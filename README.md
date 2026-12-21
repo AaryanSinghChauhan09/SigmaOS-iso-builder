@@ -593,3 +593,9 @@ on the MSI desktop. The revised QEMU scenario passed with an 8 GiB cached
 result and a successful 4 GiB skip; the latter formatted and unlocked through
 both callers, including the malformed-cache fallback. This test-only update
 reused the previously built RC ISO; installer code was unchanged.
+
+## See Also
+
+- [SigmaOS](https://github.com/AaryanSinghChauhan09/SigmaOS) — fleet connector & registry
+- [SigmaOS-meta](https://github.com/AaryanSinghChauhan09/SigmaOS-meta) — fleet status & agent guide
+- [SigmaOS-ISO](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO) — bootable images + installers
