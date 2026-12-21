@@ -2,54 +2,49 @@
 
 > Forked from [omacom/omarchy-iso](https://github.com/omacom/omarchy-iso) (MIT). See `SIGMAOS_FORK.md`.
 
-[![Nightly ISO Build](https://github.com/omacom/omarchy-iso/actions/workflows/nightly-build.yml/badge.svg?branch=quattro&event=schedule)](https://github.com/omacom/omarchy-iso/actions/workflows/nightly-build.yml?query=branch%3Aquattro+event%3Aschedule)
+[![ISO Build](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO/actions/workflows/build-iso.yml/badge.svg)](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO/actions/workflows/build-iso.yml)
+
+> **Note:** this repository tracks the upstream `omarchy-iso` builder for reference and inspiration. The ISOs users install are built and released by [SigmaOS-ISO](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO) — see its [Releases](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO/releases) (`sigmaos-rolling` for the Arch-based desktop, `sigmaos-debian-rolling` for the Debian-based track). The maintainer documentation below describes the upstream pipeline this fork tracks.
 
 The SigmaOS ISO is the only supported way to install SigmaOS. It ships the SigmaOS Configurator, writes a pre-built SigmaOS root image (a zstd-compressed btrfs partition image) onto the target with `zstdcat | dd`, gives it a fresh filesystem id and grows it to the partition, installs the per-machine packages (audio firmware, and a kernel the image lacks) from the bundled mirror, runs target system setup in the chroot, creates the user, and runs `sigmaos-provision-user` for that user.
 
 ## Get SigmaOS
 
-1. [Download the ISO](https://omarchy.org).
+1. [Download the ISO](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO/releases) from the SigmaOS-ISO releases page.
 2. Write it to a USB stick. Use [balenaEtcher](https://etcher.balena.io/) on Mac or Windows, or [caligula](https://github.com/ifd3f/caligula) on Linux.
-3. Turn off Secure Boot and/or TPM in the BIOS.
-4. Boot from the stick.
-5. Answer the configuration questions and select a drive.
+3. Boot from the stick. On machines with Secure Boot enabled, use the `-secureboot` ISO variant where offered.
+4. Answer the configuration questions and select a drive.
 
 The install takes under a minute on the fastest machines and up to 5 minutes on an older computer.
 
 ### Verify the download
 
-Verify the ISO before you write it to the stick. Otherwise, a corrupted download causes a pacman "invalid or corrupted package" error several minutes into the install.
+Verify the ISO before you write it to the stick. Otherwise, a corrupted download causes package errors several minutes into the install.
 
-Every release ISO has a `.sha256` file and a `.sig` file next to it. Run these commands to download and verify the ISO of the latest release of [omacom/omarchy](https://github.com/omacom/omarchy/releases):
-
-```bash
-version=$(curl -fsSL https://api.github.com/repos/omacom/omarchy/releases/latest | jq -r .tag_name)
-version=${version#v}
-iso=sigmaos-$version-x86.iso
-curl -fLO "https://iso.omarchy.org/$iso"
-curl -fsSLO "https://iso.omarchy.org/$iso.sha256"
-sha256sum -c "$iso.sha256"
-```
-
-The checksum only catches a corrupted download. The `.sig` file proves that SigmaOS built the ISO. Fetch the SigmaOS signing key by its full fingerprint, then verify the ISO with GnuPG:
+SigmaOS-ISO publishes large images split into `.part` files with a `.sha256` for the assembled image and a `.parts.sha256` manifest for the parts. Download the release assets with `gh`, assemble the parts, then verify:
 
 ```bash
-gpg --keyserver hkps://keys.openpgp.org --recv-keys 40DFB630FF42BCFFB047046CF0134EE680CAC571
-curl -fsSLO "https://iso.omarchy.org/$iso.sig"
-gpg --verify "$iso.sig" "$iso"
+gh release download sigmaos-rolling --repo AaryanSinghChauhan09/SigmaOS-ISO \
+  --pattern 'sigmaos-desktop-*-x86_64.iso.*'
+cat sigmaos-desktop-*-x86_64.iso.*.part > sigmaos.iso
+sha256sum sigmaos.iso
+# compare the hash against sigmaos-desktop-*-x86_64.iso.sha256
+# (the -secureboot variant ships its own .iso/.part/.sha256 set)
 ```
 
-The output must say `Good signature from "SigmaOS <pkgs@omarchy.org>"` and show the key `40DFB630FF42BCFFB047046CF0134EE680CAC571`. A warning that the key is not certified with a trusted signature is expected. It means only that you have not signed the key yourself.
+(The Debian track uses the `sigmaos-debian-rolling` tag and its own asset names — check the release page for the exact patterns.)
 
 ### More in the manual
 
-- [Getting started](https://omarchy.org/manual/getting-started/): the install step by step, installing for another owner, and installing without encryption.
-- [Dual-boot install](https://omarchy.org/manual/dual-boot-install/): install SigmaOS in the free space of a drive, beside Windows or another OS.
-- [Unattended installs](https://omarchy.org/manual/unattended-installs/): let the ISO install itself from a configuration on a second drive, with no keyboard and no wizard.
+The SigmaOS user manual lives in [SigmaOS-userland](https://github.com/AaryanSinghChauhan09/SigmaOS-userland/tree/main/manual):
+
+- [Getting started](https://github.com/AaryanSinghChauhan09/SigmaOS-userland/blob/main/manual/02-getting-started.md): the install step by step, installing for another owner, and installing without encryption.
+- [Dual-boot install](https://github.com/AaryanSinghChauhan09/SigmaOS-userland/blob/main/manual/50-dual-boot-install.md): install SigmaOS in the free space of a drive, beside Windows or another OS.
+- [Unattended installs](https://github.com/AaryanSinghChauhan09/SigmaOS-userland/blob/main/manual/51-unattended-installs.md): let the ISO install itself from a configuration on a second drive, with no keyboard and no wizard.
 
 # For maintainers
 
-The rest of this file covers building, testing and publishing the ISO.
+The rest of this file covers building, testing and publishing the ISO. Because this is an upstream-tracking fork, the procedures below document **upstream's** (`omacom/omarchy-iso`) pipeline — channels, buckets, and workflow names refer to upstream infrastructure. For SigmaOS's own ISO build and release flow, see [SigmaOS-ISO](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO) (`build-iso.yml`, `debian-live-build.yml`, and its GitHub Releases).
 
 ## What is published, and where
 
