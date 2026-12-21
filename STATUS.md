@@ -8,8 +8,8 @@
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `sigmaos-iso-builder` · Version `0.1.0` · Kind `component` · Category `sigmaos`
 - **Declared Maturity:** `Unspecified` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
-- **Test Evidence:** Not recorded in COMPONENT.toml
-- **Next Milestone:** Not recorded in COMPONENT.toml
+- **Test Evidence:** No dedicated test suite detected
+- **Next Milestone:** Tracked under `## What's next` below
 - **Primary Language & Build:** `Shell / Config` (no build manifest)
 - **Codebase Footprint:** 154 source file(s), 25078 non-empty LOC, 40 dedicated test file(s), Unit/Inline Tests: Yes
 - **CI Workflows:** `install-test-comment.yml`, `install-test.yml`, `nightly-build.yml`, `unit-test.yml`, `upgrade-test.yml`
