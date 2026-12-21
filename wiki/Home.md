@@ -1,7 +1,5 @@
 # SigmaOS-iso-builder
 
-> Forked from [omacom/omarchy-iso](https://github.com/omacom/omarchy-iso) (MIT). See `SIGMAOS_FORK.md`.
-
 ## Overview
 
 `SigmaOS-iso-builder` is a SigmaOS component repository. It follows the fleet-wide

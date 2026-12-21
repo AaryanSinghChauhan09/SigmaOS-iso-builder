@@ -1,7 +1,5 @@
 # SigmaOS ISO
 
-> Forked from [omacom/omarchy-iso](https://github.com/omacom/omarchy-iso) (MIT). See `SIGMAOS_FORK.md`.
-
 [![ISO Build](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO/actions/workflows/build-iso.yml/badge.svg)](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO/actions/workflows/build-iso.yml)
 
 > **Note:** this repository tracks the upstream `omarchy-iso` builder for reference and inspiration. The ISOs users install are built and released by [SigmaOS-ISO](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO) — see its [Releases](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO/releases) (`sigmaos-rolling` for the Arch-based desktop, `sigmaos-debian-rolling` for the Debian-based track). The maintainer documentation below describes the upstream pipeline this fork tracks.
