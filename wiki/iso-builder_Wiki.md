@@ -8,7 +8,7 @@ SigmaOS-iso-builder is a SigmaOS component. **Kind:** component · **Category:**
 
 **Provides:** (none declared)
 
-**Depends on:** (none)
+**Depends on:** `SigmaOS-filesystem`, `SigmaOS-packages`, `SigmaOS-system`
 
 **License:** GPL-3.0-or-later · **Maturity:** Implemented
 
