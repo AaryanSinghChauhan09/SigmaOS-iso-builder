@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-iso-builder
 - **Description:** SigmaOS iso-builder component - archiso image builder
-- **Implementation:** 92 shell script(s), ~12801 LOC
+- **Implementation:** 92 shell script(s), ~12802 LOC
 - **Language:** shell · **Maturity:** implemented
 - **Tests:** no `tests/` dir · **CI workflows:** 5
-- **Last commit:** docs: replace generic wiki overview with real component description (2026-12-21)
+- **Last commit:** fix: define root before repo_of so check resolves deps under set -u (2026-12-22)
 - **Working tree:** clean
 
 ## Connection status
