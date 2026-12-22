@@ -11,7 +11,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** 92 shell script(s), ~12801 LOC
 - **Language:** shell · **Maturity:** implemented
 - **Tests:** no `tests/` dir · **CI workflows:** 5
-- **Last commit:** docs(readme): add See Also fleet links (2026-12-21)
+- **Last commit:** docs: replace generic wiki overview with real component description (2026-12-21)
 - **Working tree:** clean
 
 ## Connection status
