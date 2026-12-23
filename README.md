@@ -594,6 +594,11 @@ result and a successful 4 GiB skip; the latter formatted and unlocked through
 both callers, including the malformed-cache fallback. This test-only update
 reused the previously built RC ISO; installer code was unchanged.
 
+## What's next
+
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
 ## See Also
 
 - [SigmaOS](https://github.com/AaryanSinghChauhan09/SigmaOS) — fleet connector & registry
