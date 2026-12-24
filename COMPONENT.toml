@@ -5,7 +5,7 @@ version = "0.1.0"
 language = "python"
 license = "GPL-3.0-or-later"
 id = "sigmaos-iso-builder"
-description = "SigmaOS iso-builder component - archiso image builder"
+description = "Iso-builder component - archiso image builder"
 
 [component.metadata]
 category = "sigmaos"

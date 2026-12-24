@@ -7,7 +7,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-iso-builder
-- **Description:** SigmaOS iso-builder component - archiso image builder
+- **Description:** Iso-builder component - archiso image builder
 - **Implementation:** 92 shell script(s), ~12802 LOC
 - **Language:** python · **Maturity:** Implemented
 - **Tests:** no `tests/` dir · **CI workflows:** 5
